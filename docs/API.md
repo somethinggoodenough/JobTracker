@@ -1,0 +1,43 @@
+# 接口
+
+本地服务默认使用 `http://127.0.0.1:4173`。以下路径均相对于服务根地址。
+
+## 职位与筛选
+
+- `GET /api/jobs?page=1&q=&location=&type=&period=all&category=&level=`：只查询当前策略通过的职位，每页 50 条，返回分类、技术栈、待审核数与分页；支持分类/级别筛选、`period=today` 和跨页搜索。
+- `GET /api/ai/status`：返回是否配置密钥（不返回密钥）、模型、候选队列数、纽约日期的每日额度/已用/剩余/重置时间、本月请求次数及 token 用量。
+- `GET/PATCH /api/ai/settings`：读取或修改每日 AI 额度。
+- `GET/PATCH /api/ai/screening`：读取或修改粗筛条件与 AI 筛选提示词。
+
+## 申请记录
+
+- `GET /api/applications/analytics`：读取申请分析数据。
+- `GET /api/applications?page=1&q=&status=`：每页 50 条申请记录，支持搜索和状态筛选。
+- `POST /api/applications`：传入 `{ "jobId": 123 }` 创建职位快照，重复添加返回已有记录。
+- `GET/PATCH/DELETE /api/applications/:id`：读取资料与时间线、保存资料、移除记录。PATCH 传入 `resume,email,applied_at,status,status_at,version`；日期使用含时区的 ISO 时间，过期版本返回 409。
+- PATCH 可额外传 `resume_id,resume_version` 选择简历库版本；传 `resume_id:null` 取消选择，省略这两项保留原选择与快照。`resume_snapshot` 为只读字段。
+
+## 简历与附件
+
+- `GET /api/resumes?page=1&q=`：搜索简历名称、目标岗位、说明与技术栈，每页 12 份，不返回正文。
+- `POST /api/resumes`：创建简历，必填 `name,target_role`；可选 `summary,created_at,tech_stack,content`，日期须为含时区的 ISO 时间。
+- `GET/PATCH/DELETE /api/resumes/:id`：读取完整简历、部分修改、删除。PATCH 和 DELETE 必须带 `version`；过期版本返回 409。
+- `POST /api/resumes` 和 `PATCH /api/resumes/:id` 也接受 `multipart/form-data`：`data` 为原 JSON 资料字符串，`pdf` 为文件；移除附件时使用 `remove_pdf=true`，不能同时上传和移除。未传附件字段时保留原文件。
+- `GET /api/resumes/:id/pdf`：内嵌读取 PDF，支持单段 `Range`；加 `?download=1` 下载。不提供公开存储键，未上传或已删除时返回 404。
+
+## 招聘来源
+
+- `GET/POST /api/sources`：读取或添加招聘来源。
+- `POST /api/sources/import-registry`：导入仓库内维护的来源清单。
+- `POST /api/sources/:id`：验证指定来源。
+- `DELETE /api/sources/:id`：删除来源及对应职位。
+
+## 同步与健康检查
+
+- `POST /api/sync?reviewOnly=1`：处理已有待审记录及候选队列，共享每日额度、运行锁、进度和取消功能。
+- `POST /api/sync`：手动执行一次完整同步。
+- `GET /api/sync/progress`：读取来源阶段、耗时、计数及错误；同步长请求用 JSON 空白心跳保持连接。
+- `GET /api/sync/runs?page=1`：分页读取同步历史。
+- `POST /api/sync/cancel`：传入 `{ "runId": 123 }` 取消指定同步。状态依次为 `running → cancelling → cancelled`，中止网络请求及后续来源，保留已入库职位；不影响下一次每小时同步。
+- `GET /api/health`：检查数据库与保留策略。
+- `POST /mcp`：暴露 `sync_jobs` 与 `get_job_stats` 给定时云任务。

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import {startBrowser} from './cdp-browser.mjs';
+import {startBrowser} from '../cdp-browser.mjs';
 const audit=JSON.parse(fs.readFileSync('outputs/requested-adapter-audit.json','utf8')).sources;
 const extras=[
  {i:53,name:'NetEase jobs',url:'https://hr.163.com/job-list.html'},

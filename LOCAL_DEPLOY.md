@@ -3,17 +3,15 @@
 要求：Node.js 22.13 或更高版本，以及 npm。以下命令均在项目根目录运行。
 本地运行不需要 Cloudflare 账号或 API Key。首次安装依赖和抓取职位需要联网。
 
-## 当前电脑（依赖、构建和数据库均已准备好）
+## 启动已配置的本地环境
 
 ```powershell
-cd C:\Users\admin\Documents\qiuzhi\job-radar
 npm start -- --port 4173
 ```
 
 打开 http://127.0.0.1:4173 。另开一个终端启动每小时同步：
 
 ```powershell
-cd C:\Users\admin\Documents\qiuzhi\job-radar
 npm run scheduler -- --port 4173
 ```
 
@@ -31,7 +29,7 @@ npm ci
 npm run build
 ```
 
-仅在空数据库上，依次执行以下十二条迁移。已有数据库只执行尚未应用的迁移。
+仅在空数据库上，按文件编号依次执行以下迁移。已有数据库只执行尚未应用的迁移。
 
 ```powershell
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_complete_stephen_strange.sql
@@ -56,7 +54,7 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 npm start -- --port 4173
 ```
 
-另开一个终端进入项目根目录，导入 169 个来源并逐个验证：
+另开一个终端进入项目根目录，从 `data/source-registry.json` 导入来源，然后逐个验证招聘入口：
 
 ```powershell
 node scripts/import-and-verify-registry.mjs http://127.0.0.1:4173

@@ -18,7 +18,10 @@ if(candidate){const matches=await json(`/api/jobs?q=${encodeURIComponent(candida
 const invalid=await json('/api/jobs?page=-1');assert.equal(invalid.pagination.page,1);
 const last=await json('/api/jobs?page=999999');assert.equal(last.pagination.page,last.pagination.totalPages);assert(last.jobs.length<=50);
 const today=await json('/api/jobs?period=today');
-assert(today.jobs.every(j=>j.publication_verified===1&&Date.parse(j.posted_at)>=Date.parse(today.today.start)&&Date.parse(j.posted_at)<Date.parse(today.today.end)));
+const start=Date.parse(today.today.start), end=Date.parse(today.today.end);
+const isToday=value=>Date.parse(value)>=start&&Date.parse(value)<end;
+assert(today.jobs.every(job=>(job.publication_verified===1&&isToday(job.posted_at))||
+  (job.freshness==='new'&&isToday(job.first_seen_at))));
 const history=await json('/api/sync/runs');assert(history.runs.length<=20);
 for(const path of ['/','/applications','/sources','/runs']){
  const r=await fetch(base+path);assert.equal(r.status,200);

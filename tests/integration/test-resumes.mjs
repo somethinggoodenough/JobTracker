@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {startBrowser} from './cdp-browser.mjs';
+import {startBrowser} from '../../scripts/cdp-browser.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {samplePdf} from '../tests/fixtures/resume-pdf.mjs';
+import {samplePdf} from '../fixtures/resume-pdf.mjs';
 const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173';
 const marker=`resume-check-${Date.now()}`, owned=new Set();
 async function json(path,method='GET',body){
