@@ -115,6 +115,7 @@ export const sourceSnapshots = sqliteTable("source_snapshots", {
 }, t => [index("source_snapshots_time_idx").on(t.sourceId, t.crawledAt),
   uniqueIndex("source_snapshots_run_idx").on(t.sourceId, t.runId)]);
 
+// Keep the retired Planner tables in the schema so future migrations preserve existing records.
 function plannerFields() {
   return {
     version: integer("version").notNull().default(1),
