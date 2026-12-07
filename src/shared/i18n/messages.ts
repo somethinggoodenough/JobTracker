@@ -84,4 +84,6 @@ export const messages: Record<string, string> = {
   "搜索技术栈…": "Search tech stack…",
   "没有可选的技术栈": "No tags available",
   "读取技术栈失败": "Could not load tech tags",
+  "{0} 条需要跟进": "{0} need follow-up",
+  "收起": "Show less",
 };

@@ -7,6 +7,7 @@ import { applicationStatuses, type ApplicationEvent, type ApplicationRecord, typ
 import { ClassificationTags, JobAnalysisPanel } from "@/modules/screening/ui/job-classification";
 import ApplicationResumePicker, { type ResumeSelection } from "./application-resume-picker";
 import ApplicationAnalyticsPanel from "./analytics-panel";
+import { FollowUpPanel } from "./follow-up-panel";
 import { useLanguage } from "@/shared/i18n/language-provider";
 import type { Locale, Translate } from "@/shared/i18n/translate";
 
@@ -26,11 +27,12 @@ function toTimestamp(value: string, previous: string | null) {
   return value === localInput(previous) ? previous : new Date(value).toISOString();
 }
 
-export function ApplicationTracker({ refreshKey, onOpen }: { refreshKey: number; onOpen: (id: number) => void }) {
+export function ApplicationTracker({ refreshKey, onOpen, onFollowUpsChanged }: { refreshKey: number; onOpen: (id: number) => void; onFollowUpsChanged?: () => void }) {
   const { t } = useLanguage();
   const [view, setView] = useState<"records" | "analytics">("records");
   return <section>
     <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("申请职位状态")}</h1>
+    <FollowUpPanel refreshKey={refreshKey} onOpen={onOpen} onChanged={onFollowUpsChanged} />
     <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t("申请页面视图")}>
       <button type="button" aria-pressed={view === "records"} className={view === "records" ? "sync-button" : "icon-button"} onClick={() => setView("records")}>{t("申请记录")}</button>
       <button type="button" aria-pressed={view === "analytics"} className={view === "analytics" ? "sync-button" : "icon-button"} onClick={() => setView("analytics")}>{t("数据分析")}</button>

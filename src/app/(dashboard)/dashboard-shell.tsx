@@ -29,6 +29,15 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const isSyncing = syncing || runActive;
   const isCancelling = cancelSending || progress?.run?.status === "cancelling";
   const [notice, setNotice] = useState<Notice>("");
+  const [followUps, setFollowUps] = useState(0);
+  // Badge on "申请": how many applications need a follow-up.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/applications/follow-ups", { cache: "no-store", signal: controller.signal })
+      .then(response => response.ok ? response.json() as Promise<{ followUps?: unknown[] }> : { followUps: [] })
+      .then(data => setFollowUps(data.followUps?.length ?? 0)).catch(() => {});
+    return () => controller.abort();
+  }, [applicationRefresh, dataVersion]);
 
   const loadSources = useCallback(async () => {
     const response = await fetch("/api/sources");
@@ -108,7 +117,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <DashboardContext.Provider value={dashboard}>
     <div className="min-h-screen bg-radar-canvas text-radar-ink md:pl-[208px]">
-      <Directory view={view} />
+      <Directory view={view} badges={{ applications: followUps }} />
       <header className="sticky top-0 z-30 border-b border-radar-line bg-radar-canvas/90 backdrop-blur-xl">
         <div className="mx-auto flex min-h-[72px] max-w-[1500px] flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5 lg:px-8">
           <div className="flex items-center gap-3">
@@ -123,7 +132,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <Directory view={view} mobile />
+      <Directory view={view} badges={{ applications: followUps }} mobile />
 
       <main className="mx-auto max-w-[1500px] px-5 py-7 lg:px-8 lg:py-10">
         {(!!progress?.sources.length || isSyncing) && <SyncProgressPanel progress={progress} syncing={isSyncing} error={progressError} />}

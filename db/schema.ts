@@ -139,6 +139,8 @@ export const applications = sqliteTable("applications", {
   appliedAt: text("applied_at"),
   status: text("status").notNull().default("saved"),
   statusAt: text("status_at").notNull(),
+  // "Remind me later" for the follow-up list; cleared whenever the status changes.
+  followUpSnoozedUntil: text("follow_up_snoozed_until"),
   version: integer("version").notNull().default(1),
   mutationToken: text("mutation_token").notNull(),
   createdAt: text("created_at").notNull(),

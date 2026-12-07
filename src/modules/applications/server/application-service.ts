@@ -3,6 +3,7 @@ import { pagination } from "@/modules/jobs";
 import { AI_POLICY } from "@/modules/screening/domain/classification";
 import { ApplicationInputError, isApplicationStatus, readApplicationResume, type ApplicationRecord, type applicationInput } from "../domain/types";
 import { applicationDetail } from "./application-repository";
+import { byUrgency, followUpFor, type FollowUp, type FollowUpInput } from "../domain/follow-up";
 import { selectedApplicationResume } from "./resume-snapshot";
 
 const EXPIRED = "该职位已过期，请刷新职位列表";
@@ -52,6 +53,7 @@ export async function updateApplication(db: D1Database, id: number, input: Retur
   const now = new Date().toISOString(), token = crypto.randomUUID();
   const statements = [db.prepare(`UPDATE applications SET resume=?2,email=?3,applied_at=?4,status=?5,status_at=?6,
     updated_at=?7,version=version+1,mutation_token=?8,
+    follow_up_snoozed_until=CASE WHEN status<>?5 THEN NULL ELSE follow_up_snoozed_until END,
     resume_id=CASE WHEN ?10=1 THEN ?11 ELSE resume_id END,
     resume_snapshot=CASE WHEN ?10=1 THEN ?12 ELSE resume_snapshot END
     WHERE id=?1 AND version=?9 AND (?10=0 OR ?11 IS NULL OR EXISTS(SELECT 1 FROM resumes WHERE id=?11 AND version=?13))`)
@@ -73,4 +75,26 @@ export async function updateApplication(db: D1Database, id: number, input: Retur
 export async function deleteApplication(db: D1Database, id: number) {
   const result = await db.prepare("DELETE FROM applications WHERE id=?1").bind(id).run();
   if (!result.meta.changes) throw new AppError(404, "申请记录不存在");
+}
+
+type FollowUpRow = FollowUpInput & { id: number; company: string; title: string };
+
+/** Applications that need attention now (see domain/follow-up.ts), most urgent first. */
+export async function listFollowUps(db: D1Database, now = new Date()) {
+  const { results } = await db.prepare(`SELECT id,company,title,status,created_at,status_at,applied_at,follow_up_snoozed_until
+    FROM applications WHERE status IN ('saved','applied','screening','interview')`).all<FollowUpRow>();
+  const items = results.flatMap(row => {
+    const followUp = followUpFor(row, now);
+    return followUp ? [{ id: row.id, company: row.company, title: row.title, status: row.status, ...followUp }] : [];
+  });
+  return { followUps: items.sort((a: FollowUp, b: FollowUp) => byUrgency(a, b)) };
+}
+
+/** "Remind me later": hide an application from the follow-up list for a few days. */
+export async function snoozeFollowUp(db: D1Database, id: number, days: number, now = new Date()) {
+  if (!Number.isInteger(days) || days < 1 || days > 30) throw new AppError(400, "提醒间隔必须是 1–30 天");
+  const until = new Date(now.getTime() + days * 86_400_000).toISOString();
+  const result = await db.prepare("UPDATE applications SET follow_up_snoozed_until=?2 WHERE id=?1").bind(id, until).run();
+  if (!result.meta.changes) throw new AppError(404, "申请记录不存在");
+  return { id, snoozedUntil: until };
 }

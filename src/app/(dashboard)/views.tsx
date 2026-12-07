@@ -16,7 +16,7 @@ export function JobsView() {
 
 export function ApplicationsView() {
   const d = useDashboard();
-  return <ApplicationTracker refreshKey={d.applicationRefresh} onOpen={d.openApplication} />;
+  return <ApplicationTracker refreshKey={d.applicationRefresh} onOpen={d.openApplication} onFollowUpsChanged={d.bumpApplicationRefresh} />;
 }
 
 export function SourcesView() {

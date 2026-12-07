@@ -17,6 +17,8 @@
 - `GET /api/applications/analytics`：读取申请分析数据。
 - `GET /api/applications?page=1&q=&status=`：每页 50 条申请记录，支持搜索和状态筛选。
 - `POST /api/applications`：传入 `{ "jobId": 123 }` 创建职位快照，重复添加返回已有记录。
+- `GET /api/applications/follow-ups`：需要跟进的申请（收藏 3 天未投、投递或筛选 7 天无进展、投递 18 天以上快要算作没回音、面试后 5 天无消息），最紧急的在前。规则见 `src/modules/applications/domain/follow-up.ts`。
+- `POST /api/applications/:id/snooze`：`{ "days": 1–30 }`，在跟进列表中隐藏一段时间；不改变记录版本。状态变化时自动取消。
 - `GET/PATCH/DELETE /api/applications/:id`：读取资料与时间线、保存资料、移除记录。PATCH 传入 `resume,email,applied_at,status,status_at,version`；日期使用含时区的 ISO 时间，过期版本返回 409。
 - PATCH 可额外传 `resume_id,resume_version` 选择简历库版本；传 `resume_id:null` 取消选择，省略这两项保留原选择与快照。`resume_snapshot` 为只读字段。
 
