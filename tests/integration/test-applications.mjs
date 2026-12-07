@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-import {loadLocalTypeScript} from './load-local-typescript.mjs';
+import {loadLocalTypeScript} from '../../scripts/load-local-typescript.mjs';
 import {verifyApplicationResumePicker} from './test-application-resume-picker.mjs';
 const {AI_POLICY}=loadLocalTypeScript('lib/classification-types.ts');
 const analysis={accepted:true,categories:['backend_distributed'],careerLevel:'new_grad',countries:['US'],techStack:[],roleEvidence:'Snapshot JD',levelEvidence:'New Grad',locationEvidence:'New York',reason:'Synthetic application fixture'};

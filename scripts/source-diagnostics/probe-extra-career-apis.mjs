@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import {loadLocalTypeScript} from './load-local-typescript.mjs';
+import {loadLocalTypeScript} from '../load-local-typescript.mjs';
 const {careerSession}=loadLocalTypeScript('lib/career-session.ts');
 const session=careerSession(), post=body=>({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const tasks={
