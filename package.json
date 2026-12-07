@@ -9,6 +9,7 @@
     "install:ci": "node scripts/install-ci.mjs",
     "dev": "node scripts/run-framework.mjs dev",
     "build": "node scripts/run-framework.mjs build",
+    "typecheck": "tsc --noEmit",
     "start": "node --import ./scripts/sites-env.mjs ./scripts/start-local.mjs",
     "scheduler": "node scripts/local-scheduler.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
@@ -21,7 +22,8 @@
     "test:applications": "node tests/integration/test-applications.mjs",
     "test:resumes": "node tests/integration/test-resumes.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "smoke": "node tests/smoke/smoke.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

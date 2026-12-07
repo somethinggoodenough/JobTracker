@@ -479,3 +479,11 @@ export interface LlmProvider {
 | 3 | 是否接受 `src/` 布局？ | 接受；以 P0 技术验证结果为准 |
 | 4 | 是否仍打算部署到 Sites 托管平台（`.openai/hosting.json`、connectors、`sites-vite-plugin`、`oai-authenticated-*` 身份头）？ | 若只在本地运行，可在 P1 移除整套脚手架，构建配置能大幅简化；若仍要部署，按本计划隔离到 `platform/sites/` 与 `tools/build/` |
 | 5 | 测试框架：继续 `node:test` + `tsx`，还是换 Vitest？ | 继续 `node:test` + `tsx`，改动最小；Vitest 可在 P6 之后再评估 |
+
+### 决定（2026-12-07）
+
+1. `chore/organize-repository` 已合并进本分支，再开始 P1。
+2. Planner 全部删除，包括 9 张表（新迁移 `DROP TABLE`）。
+3. 采用 `src/` 布局。
+4. 目前只在本地运行：Sites 托管脚手架全部删除（`.openai/`、Sites Vite 插件、connector 预览、ChatGPT 登录头、managed-linux 安装/构建分支）。`/mcp` 是产品自身的接口，保留。以后若要重新接入托管平台，从删除前的提交恢复，见 `docs/adr/0002-remove-sites-scaffolding.md`。
+5. 测试继续使用 `node:test`，通过 `tsx` 加载 TypeScript。
