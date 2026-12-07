@@ -1,5 +1,6 @@
 import { resumeId, resumeInput, resumePatch, ResumeInputError, RESUMES_PAGE_SIZE, type ResumeRecord, type ResumeSummary } from "../domain/types";
 import { pdfFileName, validateResumePdf } from "../domain/pdf";
+import { resumeTagCondition, writeResumeTags } from "./resume-tags";
 type StoredResume = Omit<ResumeRecord, "tech_stack"> & { tech_stack: string; pdf_key: string | null };
 export class ResumeConflict extends Error {}
 export class ResumeNotFound extends Error {}
@@ -26,11 +27,14 @@ async function storedResume(db: D1Database, id: number) {
 export async function listResumes(db: D1Database, url: URL) {
   const query = (url.searchParams.get("q") || "").trim().slice(0, 200), rawPage = url.searchParams.get("page") || "1";
   const requested = /^\d+$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) ? Math.max(1, Number(rawPage)) : 1;
-  const where = "(?1='' OR instr(lower(name),lower(?1))>0 OR instr(lower(target_role),lower(?1))>0 OR instr(lower(summary),lower(?1))>0 OR instr(lower(tech_stack),lower(?1))>0)";
-  const total = (await db.prepare(`SELECT COUNT(*) AS total FROM resumes WHERE ${where}`).bind(query).first<{ total: number }>())?.total || 0;
+  // q matches the text fields or a tag prefix; every ?tags= entry must be present.
+  const where = (tagSql: string) => `(?1='' OR instr(lower(name),lower(?1))>0 OR instr(lower(target_role),lower(?1))>0 OR instr(lower(summary),lower(?1))>0
+    OR EXISTS (SELECT 1 FROM resume_tags rt WHERE rt.resume_id=resumes.id AND rt.tag_key LIKE lower(?1)||'%')) AND ${tagSql}`;
+  const countTags = resumeTagCondition(url.searchParams.get("tags"), 2), pageTags = resumeTagCondition(url.searchParams.get("tags"), 4);
+  const total = (await db.prepare(`SELECT COUNT(*) AS total FROM resumes WHERE ${where(countTags.sql)}`).bind(query, ...countTags.bindings).first<{ total: number }>())?.total || 0;
   const totalPages = Math.max(1, Math.ceil(total / RESUMES_PAGE_SIZE)), page = Math.min(requested, totalPages);
   const rows = await db.prepare(`SELECT id,name,target_role,summary,created_at,tech_stack,pdf_name,pdf_size,version,recorded_at,updated_at FROM resumes
-    WHERE ${where} ORDER BY updated_at DESC,id DESC LIMIT ?2 OFFSET ?3`).bind(query, RESUMES_PAGE_SIZE, (page - 1) * RESUMES_PAGE_SIZE)
+    WHERE ${where(pageTags.sql)} ORDER BY updated_at DESC,id DESC LIMIT ?2 OFFSET ?3`).bind(query, RESUMES_PAGE_SIZE, (page - 1) * RESUMES_PAGE_SIZE, ...pageTags.bindings)
     .all<Omit<StoredResume, "content">>();
   return { resumes: rows.results.map(row => decode(row) as ResumeSummary), pagination: { page, pageSize: RESUMES_PAGE_SIZE, total, totalPages } };
 }
@@ -47,6 +51,7 @@ export async function createResume(db: D1Database, payload: unknown, file?: File
       .bind(data.name, data.target_role, data.summary, data.created_at, JSON.stringify(data.tech_stack), data.content, now, pdf?.key ?? null, pdf?.name ?? null, pdf?.size ?? null).first<StoredResume>();
     if (!row) throw new Error("Resume insert failed");
   } catch (error) { await removePdf(bucket, pdf?.key); throw error; }
+  await writeResumeTags(db, row.id, data.tech_stack);
   return decode(row);
 }
 export async function updateResume(db: D1Database, id: number, payload: unknown, file?: File | null, bucket?: R2Bucket) {
@@ -64,6 +69,7 @@ export async function updateResume(db: D1Database, id: number, payload: unknown,
     if (!row) { await getResume(db, id); throw new ResumeConflict("简历已在其他窗口更新，请重新打开后编辑"); }
   } catch (error) { await removePdf(bucket, uploaded?.key); throw error; }
   if (file !== undefined) await removePdf(bucket, previous.pdf_key);
+  await writeResumeTags(db, row.id, data.tech_stack);
   return decode(row);
 }
 export async function deleteResume(db: D1Database, id: number, version: unknown, bucket?: R2Bucket) {

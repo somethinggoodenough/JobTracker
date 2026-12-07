@@ -5,6 +5,9 @@
 ## 职位与筛选
 
 - `GET /api/jobs?page=1&q=&location=&type=&period=all&category=&level=`：只查询当前策略通过的职位，每页 50 条，返回分类、技术栈、待审核数与分页；支持分类/级别筛选、`period=today` 和跨页搜索。
+- `tags=python,kubernetes`（`/api/jobs` 与 `/api/resumes` 均支持）：按技术栈筛选，多个 tag 必须同时满足；别名会归一化（k8s = Kubernetes），且精确匹配（`java` 不匹配 JavaScript）。
+- `GET /api/jobs/tags?<与 /api/jobs 相同的参数>`：当前筛选结果中最常见的 40 个技术栈及数量。
+- `GET /api/resumes/tags`：简历库中全部技术栈及每个的简历数。
 - `GET /api/ai/status`：返回是否配置密钥（不返回密钥）、模型、候选队列数、纽约日期的每日额度/已用/剩余/重置时间、本月请求次数及 token 用量。
 - `GET/PATCH /api/ai/settings`：读取或修改每日 AI 额度。
 - `GET/PATCH /api/ai/screening`：读取或修改粗筛条件与 AI 筛选提示词。

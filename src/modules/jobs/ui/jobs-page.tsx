@@ -5,6 +5,9 @@ import { Building2, Check, Clock3, Database, Globe2, Layers3, MapPin, Search, Sp
 import { useLanguage } from "@/shared/i18n/language-provider";
 import { relativeTime } from "@/shared/i18n/relative-time";
 import { PaginationControls, type Pages } from "@/shared/ui/pagination-controls";
+import { TagFilter, tagParam, type TagFacet } from "@/shared/ui/tag-filter";
+import { readSearchParam, writeSearchParam } from "@/shared/ui/url-state";
+import { parseTagFilter, type TechTag } from "@/shared/lib/tech-tags";
 import { careerLevels, jobCategories } from "@/modules/screening/domain/classification";
 import AiFilterPanel from "@/modules/screening/ui/ai-filter-panel";
 import DailyFortuneCard from "./daily-fortune-card";
@@ -47,6 +50,18 @@ export function JobsPage({ sourceCount, dataVersion, isSyncing, onReview, onSync
   const [addingJobs, setAddingJobs] = useState<Set<number>>(new Set());
   const addingJobsRef = useRef(new Set<number>());
   const [loading, setLoading] = useState(true);
+  const [tags, setTags] = useState<TechTag[]>([]);
+  const [tagFacets, setTagFacets] = useState<TagFacet[]>([]);
+  // Restore a tag filter from the address bar (after hydration, so server and client agree).
+  useEffect(() => {
+    const keys = parseTagFilter(readSearchParam("tags"));
+    if (keys.length) setTags(keys.map(key => ({ key, label: key })));
+  }, []);
+  function changeTags(next: TechTag[]) {
+    setTags(next); setPage(1);
+    writeSearchParam("tags", tagParam(next));
+  }
+  const addTag = (tag: TechTag) => { if (!tags.some(item => item.key === tag.key)) changeTags([...tags, tag]); };
 
   useEffect(() => {
     const timer = setTimeout(() => setSearchFilters({ query, location }), 300);
@@ -58,14 +73,20 @@ export function JobsPage({ sourceCount, dataVersion, isSyncing, onReview, onSync
     const params = new URLSearchParams({ page: String(page), q: searchFilters.query, location: searchFilters.location,
       type: mode, period: "all", category, level, companyCountry });
     if (includeBaseline) params.set("freshness", "published,new,uncertain,baseline");
-    const jobResponse = await fetch(`/api/jobs?${params}`);
+    if (tags.length) params.set("tags", tagParam(tags));
+    const [jobResponse, facetResponse] = await Promise.all([fetch(`/api/jobs?${params}`), fetch(`/api/jobs/tags?${params}`)]);
+    const facetData = await facetResponse.json().catch(() => ({})) as { tags?: TagFacet[] };
     const jobData = await jobResponse.json() as { jobs?: Job[]; stats?: Stats; latestRun?: Run; pagination?: Pages; error?: string };
     if (requestId !== loadId.current) return;
     if (!jobResponse.ok) throw new Error(jobData.error || "职位读取失败");
     setJobs(jobData.jobs ?? []); setStats(jobData.stats ?? { total: 0, companies: 0, new_today: 0 }); setLatestRun(jobData.latestRun ?? null);
     if (jobData.pagination) { setPages(jobData.pagination); if (jobData.pagination.page !== page) setPage(jobData.pagination.page); }
+    const facets = facetData.tags ?? [];
+    setTagFacets(facets);
     setLoading(false);
-  }, [page, searchFilters, mode, category, level, companyCountry, includeBaseline]);
+  }, [page, searchFilters, mode, category, level, companyCountry, includeBaseline, tags]);
+  // Show proper labels for tags restored from the URL once facets are known.
+  const shownTags = tags.map(tag => tagFacets.find(item => item.key === tag.key) ?? tag);
   const latestLoad = useRef(load);
   latestLoad.current = load;
 
@@ -133,6 +154,7 @@ export function JobsPage({ sourceCount, dataVersion, isSyncing, onReview, onSync
         <label className="mt-3 flex items-center gap-2 px-1 text-sm text-radar-muted">
           <input type="checkbox" role="switch" checked={includeBaseline} onChange={event => { setIncludeBaseline(event.target.checked); setPage(1); }} />{t("包含存量")}
         </label>
+        <div className="mt-3 px-1"><TagFilter selected={shownTags} facets={tagFacets} onChange={changeTags} /></div>
       </section>
 
       <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
@@ -143,7 +165,7 @@ export function JobsPage({ sourceCount, dataVersion, isSyncing, onReview, onSync
         <section className="min-w-0 xl:col-start-1 xl:row-start-1">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-radar-subtle">{t("共 {0} 个职位 · 第 {1} / {2} 页", pages.total, pages.page, pages.totalPages)}</p><p className="text-xs text-radar-subtle">{t("每页 50 条 · 按发布时间排序")}</p></div>
           <PaginationControls pages={pages} disabled={loading} onChange={setPage} />
-          {loading ? <LoadingCards /> : filtered.length ? <div className="space-y-3">{filtered.map((job) => <JobCard key={job.id} job={job} adding={addingJobs.has(job.id)} onAdd={() => addApplication(job)} onClick={() => setSelected(job)} />)}</div> : <EmptyState hasSources={sourceCount > 0} onAdd={onAddSource} onSync={onSync} />}
+          {loading ? <LoadingCards /> : filtered.length ? <div className="space-y-3">{filtered.map((job) => <JobCard key={job.id} job={job} activeTags={tags} onTag={addTag} adding={addingJobs.has(job.id)} onAdd={() => addApplication(job)} onClick={() => setSelected(job)} />)}</div> : <EmptyState hasSources={sourceCount > 0} onAdd={onAddSource} onSync={onSync} />}
           <PaginationControls pages={pages} disabled={loading} onChange={setPage} />
         </section>
       </div>

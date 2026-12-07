@@ -7,35 +7,18 @@
 //                                      that was migrated by hand before this tool existed
 //
 // Stop the local site first, and back up .wrangler/state before the first run.
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
-import { projectRoot, runtimeRoot } from "../dev/wrangler-env.mjs";
-import { LOCAL_D1, MIGRATIONS_DIR } from "../dev/local-bindings.mjs";
+import { projectRoot } from "../dev/wrangler-env.mjs";
+import { MIGRATIONS_DIR } from "../dev/local-bindings.mjs";
+import { localD1 } from "./local-d1.mjs";
+import { rebuildTags } from "./rebuild-tags.mjs";
 
 const args = process.argv.slice(2);
-const state = path.resolve(projectRoot, process.env.JOB_RADAR_LOCAL_STATE_DIR || ".wrangler/state");
-const migrationsDir = path.join(projectRoot, MIGRATIONS_DIR);
 // Migrations applied manually (LOCAL_DEPLOY.md) before tracking existed.
 const LEGACY_LAST = "0013_planner_posting_freshness.sql";
-
-mkdirSync(runtimeRoot, { recursive: true });
-const config = path.join(runtimeRoot, "wrangler.migrate.json");
-writeFileSync(config, JSON.stringify({
-  name: "job-radar",
-  compatibility_date: "2026-05-15",
-  d1_databases: [{ ...LOCAL_D1, migrations_dir: migrationsDir }],
-}, null, 2));
-
-const wrangler = path.join(projectRoot, "node_modules/wrangler/bin/wrangler.js");
-function run(...rest) {
-  return execFileSync(process.execPath, [wrangler, "d1", ...rest, "DB", "--local", "--config", config, "--persist-to", state],
-    { cwd: projectRoot, encoding: "utf8", env: { ...process.env, CI: "1" }, stdio: ["ignore", "pipe", "inherit"] });
-}
-function query(sql) {
-  const out = JSON.parse(run("execute", "--json", "--command", sql));
-  return out.flatMap(r => r.results ?? []);
-}
+const migrationsDir = path.join(projectRoot, MIGRATIONS_DIR);
+const { run, query } = localD1();
 
 const tables = new Set(query("SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name));
 const tracked = tables.has("d1_migrations");
@@ -57,4 +40,8 @@ if (populated && !tracked) {
   process.exit(1);
 }
 
-process.stdout.write(run("migrations", args.includes("--list") ? "list" : "apply"));
+if (args.includes("--list")) { process.stdout.write(run("migrations", "list")); process.exit(0); }
+process.stdout.write(run("migrations", "apply"));
+// Derived data that SQL migrations cannot compute (normalized technology tags).
+const db = localD1();
+console.log("Rebuilt tags:", rebuildTags({ query: db.query, executeFile: db.executeFile, scratchDir: db.scratchDir }));

@@ -60,8 +60,8 @@ try {
   await page("Page.reload");
   await until(`document.documentElement?.lang === "en-US" && ${heading("Find your next opportunity")}`, "English after reload");
   await until(`!!document.querySelector("#daily-ai-limit") && !document.querySelector("main .animate-pulse")`, "jobs and AI budget");
-  if (await evaluate(`Boolean(document.querySelector("main .job-card > button"))`)) {
-    await evaluate(`document.querySelector("main .job-card > button").click()`);
+  if (await evaluate(`Boolean(document.querySelector("main .job-card > div > button"))`)) {
+    await evaluate(`document.querySelector("main .job-card > div > button").click()`);
     await until(`!!document.querySelector('section[aria-label="Job technologies and screening evidence"]')`, "English job details");
     await evaluate(`document.querySelector('button[aria-label="Close job details"]').click()`);
   }

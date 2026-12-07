@@ -103,4 +103,5 @@ export const messages: Record<string, string> = {
   "远程": "Remote",
   "全职": "Full-time",
   "兼职": "Part-time",
+  "职位技术栈": "Job tech stack",
 };

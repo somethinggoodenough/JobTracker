@@ -6,11 +6,17 @@ import { Check, ChevronRight, MapPin, Plus, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/shared/i18n/language-provider";
 import { Job } from "@/modules/jobs/ui/types";
 import { relativeTime } from "@/shared/i18n/relative-time";
+import { techTags, type TechTag } from "@/shared/lib/tech-tags";
+import { TagChip } from "@/shared/ui/tag-filter";
 
-export function JobCard({ job, onClick, onAdd, adding }: { job: Job; onClick: () => void; onAdd: () => void; adding: boolean }) {
+export function JobCard({ job, onClick, onAdd, adding, activeTags = [], onTag }: { job: Job; onClick: () => void; onAdd: () => void; adding: boolean;
+  activeTags?: TechTag[]; onTag?: (tag: TechTag) => void }) {
   const { t } = useLanguage();
+  const stack = techTags((job.classification?.techStack ?? []).map(item => item.name));
+  const active = new Set(activeTags.map(tag => tag.key));
   return <article className="job-card group flex items-start gap-3">
-    <button onClick={onClick} className="min-w-0 flex-1 text-left" aria-label={t("查看 {0} 的 {1}", job.company, job.title)}>
+    <div className="min-w-0 flex-1">
+    <button onClick={onClick} className="w-full min-w-0 text-left" aria-label={t("查看 {0} 的 {1}", job.company, job.title)}>
       <div className="flex gap-4"><div className="company-mark">{job.company.slice(0, 2).toUpperCase()}</div><div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-medium text-radar-subtle">{job.company}</p><h3 className="mt-1 text-[17px] font-semibold tracking-[-.02em] text-radar-ink group-hover:text-radar-blue-hover">{job.title}</h3></div><ChevronRight className="mt-2 shrink-0 text-radar-faint" size={19} /></div>
         <ClassificationTags analysis={job.classification} />
@@ -19,6 +25,11 @@ export function JobCard({ job, onClick, onAdd, adding }: { job: Job; onClick: ()
         <div className="mt-4 flex items-center justify-between text-xs text-radar-subtle"><span>{job.department || job.source_name}</span><span>{job.publication_verified ? relativeTime(t, job.posted_at) : t("首次发现 {0}", relativeTime(t, job.first_seen_at))}</span></div>
       </div></div>
     </button>
+    {onTag && stack.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5 pl-[3.75rem]" aria-label={t("职位技术栈")}>
+      {stack.slice(0, 6).map(tag => <TagChip key={tag.key} tag={tag} active={active.has(tag.key)} onSelect={onTag} />)}
+      {stack.length > 6 && <span className="tag">+{stack.length - 6}</span>}
+    </div>}
+    </div>
     <button onClick={onAdd} disabled={adding} aria-label={job.application_id ? t("编辑 {0} 的申请记录", job.title) : t("将 {0} 加入申请职位状态", job.title)} title={job.application_id ? t("已加入，点击编辑申请记录") : t("加入申请职位状态")} className="grid size-10 shrink-0 place-items-center rounded-xl border border-radar-border bg-radar-soft text-radar-strong transition hover:bg-radar-hover disabled:opacity-50">{adding ? <RefreshCw size={17} className="animate-spin" /> : job.application_id ? <Check size={18} /> : <Plus size={18} />}</button>
   </article>;
 }

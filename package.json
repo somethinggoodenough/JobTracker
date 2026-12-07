@@ -24,7 +24,7 @@
     "verify:expanded": "node --import tsx tools/sources/verify-expanded-sources.mjs",
     "verify:community": "node --import tsx tools/sources/verify-community-sources.mjs",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node tools/db/migrate.mjs"
+    "db:migrate": "node --import tsx tools/db/migrate.mjs"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",

@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import { applicationAnalytics, buildAnalyticsItem, GHOST_DAYS } from '../src/modules/applications/server/analytics.ts';
 import { kpis, weekly, funnel, skillGaps, groupRows, linkedItems, timeRange } from '../src/modules/applications/domain/analytics-view.ts';
-import { normalizeTechnologies } from '../src/modules/screening/domain/tech-aliases.ts';
+import { normalizeTechnologies } from '../src/shared/lib/tech-tags.ts';
 
 const now = new Date('2026-11-18T12:00:00Z');
 const days = (ago = 0, offsetMs = 0) => new Date(now.getTime() - ago * 86400000 + offsetMs).toISOString();

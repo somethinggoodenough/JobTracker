@@ -48,9 +48,9 @@ try{
  await until('document.readyState==="complete" && document.querySelector("main h1") && !document.querySelector("main .animate-pulse")','initial hydration/jobs');
  await until(`document.querySelector('section[aria-label="AI 筛选状态"]')?.textContent.includes('每日上限') && document.querySelector('#daily-ai-limit')`,'configurable daily model budget displayed');
  assert(await evaluate(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('待审核队列')`),'Queue information must appear');
- if(await evaluate('!!document.querySelector("main .job-card > button")')){
+ if(await evaluate('!!document.querySelector("main .job-card > div > button")')){
   assert(await evaluate(`!!document.querySelector('main [aria-label="AI 岗位分类"]')`),'Classification badges must appear');
-  await evaluate('document.querySelector("main .job-card > button").click()');
+  await evaluate('document.querySelector("main .job-card > div > button").click()');
   await until(`!!document.querySelector('section[aria-label="JD 技术栈与筛选依据"]')`,'JD technology stack and evidence');
   await evaluate(`document.querySelector('button[aria-label="关闭职位详情"]').click()`);
   console.log('Classification badges and JD technology stack OK');

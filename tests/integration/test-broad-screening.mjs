@@ -50,7 +50,7 @@ try{
  for(const item of fixtures)assert(await evaluate(`!!document.querySelector('select[aria-label="岗位分类"] option[value="${item.category}"]')`));
  await fill('select[aria-label="岗位分类"]','quant_development');await until(`document.querySelectorAll('main .job-card').length===1&&document.querySelector('main .job-card').textContent.includes('Quant Developer')`,'quant filter');
  await fill('select[aria-label="岗位分类"]','data_science');await until(`document.querySelectorAll('main .job-card').length===1&&document.querySelector('main .job-card').textContent.includes('Data Scientist')`,'data science filter');
- await evaluate(`document.querySelector('main .job-card > button').click()`);await until(`!!document.querySelector('[aria-label="美国签证赞助原文"]')`,'JD sponsorship evidence');
+ await evaluate(`document.querySelector('main .job-card > div > button').click()`);await until(`!!document.querySelector('[aria-label="美国签证赞助原文"]')`,'JD sponsorship evidence');
  assert((await evaluate(`document.querySelector('[aria-label="美国签证赞助原文"]').textContent`)).includes(quote));
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'Mobile overflow');
  await evaluate(`document.querySelector('[aria-label="美国签证赞助原文"]').scrollIntoView({block:'center'})`);const shot=await call('Page.captureScreenshot',{format:'png'});writeFileSync('outputs/broad-screening-mobile.png',Buffer.from(shot.data,'base64'));

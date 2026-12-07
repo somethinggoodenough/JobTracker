@@ -11,6 +11,8 @@ function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
  for(const file of fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('db/migrations/'+file,'utf8'));
  const db={prepare(sql){let values=[];return{bind(...args){values=args;return this;},async first(){return sqlite.prepare(sql).get(...values)||null;},async all(){return{results:sqlite.prepare(sql).all(...values)};},async run(){const result=sqlite.prepare(sql).run(...values);return{meta:{changes:Number(result.changes),last_row_id:Number(result.lastInsertRowid)}};}};}};
+ // D1 runs a batch as one transaction.
+ db.batch=async statements=>{sqlite.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());sqlite.exec('COMMIT');return results;}catch(error){sqlite.exec('ROLLBACK');throw error;}};
  return{db,sqlite};
 }
 const input={name:'Backend resume v1',target_role:'Backend / Distributed — New Grad',summary:'Emphasize distributed systems projects.',created_at:'2026-11-18T09:30:00-05:00',tech_stack:['Python','Go','PostgreSQL'],content:'Personal resume content\nProjects and experience'};

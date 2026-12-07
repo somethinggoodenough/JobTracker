@@ -1,7 +1,7 @@
 import { readApplicationResume, type ApplicationStatus } from "../domain/types";
 import { careerLevels, jobCategories, readAnalysis, type CareerLevel, type JobCategory } from "@/modules/screening/domain/classification";
 import { assessUsSponsorship } from "@/modules/screening/domain/sponsorship";
-import { normalizeTechnologies } from "@/modules/screening/domain/tech-aliases";
+import { normalizeTechnologies } from "@/shared/lib/tech-tags";
 
 export const GHOST_DAYS = 21;
 const DAY = 86_400_000;

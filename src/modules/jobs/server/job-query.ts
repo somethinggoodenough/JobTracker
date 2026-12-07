@@ -1,6 +1,7 @@
 import { AI_POLICY, careerLevels, jobCategories } from "@/modules/screening/domain/classification";
 import { companyCountries } from "@/modules/catalog";
 import { dayWindow } from "@/modules/crawling";
+import { parseTagFilter } from "@/shared/lib/tech-tags";
 
 export const JOBS_PAGE_SIZE = 50;
 export const DEFAULT_FRESHNESS = "published,new,uncertain";
@@ -64,6 +65,11 @@ export function jobQuery(url: URL, now = new Date()) {
     ))`);
   } else if (companyCountry) {
     conditions.push("0=1");
+  }
+  // Technology tags (job_tags): every selected tag must be present.
+  for (const key of parseTagFilter(url.searchParams.get("tags"))) {
+    bindings.push(key);
+    conditions.push(`EXISTS (SELECT 1 FROM job_tags jt WHERE jt.job_id=j.id AND jt.tag_key=?${bindings.length})`);
   }
   return { page, pageSize: JOBS_PAGE_SIZE, where: conditions.join(" AND "), bindings, today, includesBaseline: freshness.includes("baseline") };
 }

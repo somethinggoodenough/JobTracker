@@ -4,6 +4,9 @@ import { CalendarDays, Check, Download, Eye, FileText, Pencil, Plus, Search, Tra
 import { RESUME_TIME_ZONE, resumeLocalTime, resumeLocalToIso, type ResumeRecord, type ResumeSummary } from "@/modules/resumes/domain/types";
 import { validateResumePdf } from "@/modules/resumes/domain/pdf";
 import { useLanguage } from "@/shared/i18n/language-provider";
+import { TagChip, TagFilter, tagParam, type TagFacet } from "@/shared/ui/tag-filter";
+import { readSearchParam, writeSearchParam } from "@/shared/ui/url-state";
+import { parseTagFilter, techTags, type TechTag } from "@/shared/lib/tech-tags";
 
 type Pages = { page: number; pageSize: number; total: number; totalPages: number };
 const dateLabel = (value: string, locale: string) => new Date(value).toLocaleString(locale, { timeZone: RESUME_TIME_ZONE, hour12: false });
@@ -39,11 +42,26 @@ export default function ResumeManager() {
   const [deleting, setDeleting] = useState<ResumeSummary | null>(null), [removing, setRemoving] = useState(false);
   const confirmPanel = useResumeDialog(!!deleting, () => setDeleting(null), removing);
   useEffect(() => { const timer = setTimeout(() => { setSearch(query); setPage(1); }, 300); return () => clearTimeout(timer); }, [query]);
+  const [tags, setTags] = useState<TechTag[]>([]), [tagFacets, setTagFacets] = useState<TagFacet[]>([]);
+  useEffect(() => {
+    const keys = parseTagFilter(readSearchParam("tags"));
+    if (keys.length) setTags(keys.map(key => ({ key, label: key })));
+  }, []);
+  useEffect(() => {
+    let ignore = false;
+    fetch("/api/resumes/tags", { cache: "no-store" }).then(response => response.json() as Promise<{ tags?: TagFacet[] }>)
+      .then(data => { if (!ignore) setTagFacets(data.tags ?? []); }).catch(() => {});
+    return () => { ignore = true; };
+  }, [refresh]);
+  function changeTags(next: TechTag[]) { setTags(next); setPage(1); writeSearchParam("tags", tagParam(next)); }
+  const addTag = (tag: TechTag) => { if (!tags.some(item => item.key === tag.key)) changeTags([...tags, tag]); };
+  const activeTags = new Set(tags.map(tag => tag.key));
+  const shownTags = tags.map(tag => tagFacets.find(item => item.key === tag.key) ?? tag);
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setError("");
     (async () => {
       try {
-        const response = await fetch(`/api/resumes?${new URLSearchParams({ q: search, page: String(page) })}`, { signal: controller.signal, cache: "no-store" });
+        const response = await fetch(`/api/resumes?${new URLSearchParams({ q: search, page: String(page), ...(tags.length ? { tags: tagParam(tags) } : {}) })}`, { signal: controller.signal, cache: "no-store" });
         const data = await response.json() as { resumes: ResumeSummary[]; pagination: Pages; error?: string };
         if (!response.ok) throw new Error(data.error || "简历读取失败");
         if (controller.signal.aborted) return;
@@ -53,7 +71,7 @@ export default function ResumeManager() {
       finally { if (!controller.signal.aborted) setLoading(false); }
     })();
     return () => controller.abort();
-  }, [search, page, refresh]);
+  }, [search, page, refresh, tags]);
   async function remove() {
     if (!deleting || removing) return;
     setRemoving(true); setError("");
@@ -71,10 +89,11 @@ export default function ResumeManager() {
     {notice && <div role="status" className="mb-4 flex items-center justify-between rounded-xl border border-radar-border bg-radar-soft px-4 py-3 text-sm text-radar-strong">{notice}<button onClick={() => setNotice("")} aria-label={t("关闭简历提示")}><X size={16} /></button></div>}
     {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{t(error)}</p>}
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><label className="filter-field w-full max-w-xl border-radar-line bg-white"><Search size={17} /><input aria-label={t("搜索简历")} value={query} onChange={event => setQuery(event.target.value)} placeholder={t("搜索名称、目标岗位、说明或技术栈…")} /></label><p className="text-xs text-radar-subtle">{search ? t("找到") : t("共")} {pages.total} {t("份简历 · 按最近编辑排序")}</p></div>
+    <div className="-mt-2 mb-5"><TagFilter selected={shownTags} facets={tagFacets} onChange={changeTags} /></div>
     {loading ? <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">{[1,2,3].map(id => <div key={id} className="h-60 animate-pulse rounded-2xl border border-radar-line bg-white/70" />)}</div> : !error && !records.length ? <div className="rounded-3xl border border-dashed border-radar-border bg-white/70 px-6 py-16 text-center"><FileText className="mx-auto text-radar-subtle" size={36} /><h2 className="mt-4 text-lg font-semibold">{search ? t("没有匹配的简历") : t("建立你的第一份简历档案")}</h2><p className="mt-2 text-sm text-radar-subtle">{search ? t("试试岗位名或技术栈关键词。") : t("例如：后端实习版、AI Engineer 应届版。")}</p><button className="sync-button mt-5" onClick={() => search ? setQuery("") : setEditor({ id: null })}>{search ? t("清空搜索") : t("新建简历")}</button></div> : !error && <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">{records.map(record => <article key={record.id} data-resume-id={record.id} className="flex min-w-0 flex-col rounded-2xl border border-radar-line bg-white p-5 shadow-[0_4px_20px_rgba(27,64,102,.025)]">
       <div className="flex items-start gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-radar-soft text-radar-muted"><FileText size={20} /></div><div className="min-w-0 flex-1"><h2 className="break-words font-semibold text-radar-ink">{record.name}</h2><p className="mt-1 break-words text-sm text-radar-muted">{t("目标岗位：")}{record.target_role}</p></div></div>
       <p className="mt-4 line-clamp-3 min-h-12 break-words text-sm leading-6 text-radar-subtle">{record.summary || t("尚未填写简短说明，可记录这版简历的侧重点。")}</p>
-      <div className="mt-4 flex flex-wrap gap-1.5" aria-label={t("简历匹配的技术栈")}>{record.tech_stack.length ? <>{record.tech_stack.slice(0,10).map(tag => <span key={tag} className="tag">{tag}</span>)}{record.tech_stack.length > 10 && <span className="tag">+{record.tech_stack.length - 10}</span>}</> : <span className="text-xs text-radar-subtle">{t("暂无技术栈标签")}</span>}</div>
+      <div className="mt-4 flex flex-wrap gap-1.5" aria-label={t("简历匹配的技术栈")}>{record.tech_stack.length ? <>{techTags(record.tech_stack).slice(0,10).map(tag => <TagChip key={tag.key} tag={tag} active={activeTags.has(tag.key)} onSelect={addTag} />)}{record.tech_stack.length > 10 && <span className="tag">+{record.tech_stack.length - 10}</span>}</> : <span className="text-xs text-radar-subtle">{t("暂无技术栈标签")}</span>}</div>
       <p className="mb-4 mt-5 flex items-start gap-1.5 text-xs leading-5 text-radar-subtle"><CalendarDays size={14} className="mt-0.5 shrink-0" />{t("创建时间：{0}（纽约）", dateLabel(record.created_at, locale))}</p>
       {record.pdf_name && <a href={`/api/resumes/${record.id}/pdf`} target="_blank" rel="noopener noreferrer" aria-label={t("查看 PDF {0}", record.name)} className="mb-4 flex min-w-0 items-center gap-2 rounded-xl bg-radar-soft p-3 text-xs text-radar-strong"><Eye size={15} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{record.pdf_name}</span><span className="shrink-0">{t("查看 PDF")}</span></a>}
       <div className="mt-auto flex items-center justify-between border-t border-radar-tint pt-3"><button onClick={() => setEditor({ id: record.id })} aria-label={t("编辑简历 {0}", record.name)} className="icon-button text-radar-strong"><Pencil size={14} />{t("查看 / 编辑")}</button><button onClick={() => setDeleting(record)} aria-label={t("删除简历 {0}", record.name)} className="round-button text-[#965b50]"><Trash2 size={15} /></button></div>

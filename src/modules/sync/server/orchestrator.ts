@@ -11,6 +11,7 @@ import { runControl, startRun } from "./run-lock";
 import { purgeExpired } from "./retention";
 import { type JobRecord, type SourceRecord, dayWindow, withCrawlWindow, crawlMetrics, requestLimiter, LOCAL_CRAWLER_CAPACITY, isWorkdayHost, readWorkdayCooldown, saveWorkdayCooldown, WORKDAY_REQUEST_GAP_MS, WorkdayRateLimitError, backfillPostingLedger, ledger, readPostingLedger, savePostingSnapshot } from "@/modules/crawling";
 import { createJobClassifier, deepseekConfig, reviewStoredJobs, DailyModelLimit, claimCandidate, reviewCurrentCandidate, type ClaimedCandidate, screeningSettings, withScreeningRules } from "@/modules/screening";
+import { refreshJobTags } from "@/modules/jobs";
 
 const DAY = 86_400_000;
 type SyncOptions = { reviewOnly?: boolean; signal?: AbortSignal };
@@ -364,6 +365,8 @@ async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForS
   } finally {
     control.close();
   }
+  // Keep tag filters in step with what this run accepted; never fails the run.
+  try { await refreshJobTags(db); } catch (error) { console.error("Job tag refresh failed:", error instanceof Error ? error.message : error); }
   errors.push(...sourceErrors.values());
   for (const error of queueErrors) errors.push(`候选审核：${error}`);
   const queueCount = (await db.prepare("SELECT COUNT(*) AS total FROM job_candidates").first<{ total: number }>())?.total ?? 0;

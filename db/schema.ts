@@ -233,3 +233,17 @@ export const crawlDetails = sqliteTable("crawl_details", {
   payload: text("payload").notNull(),
   expiresAt: integer("expires_at").notNull(),
 }, table => [primaryKey({ columns: [table.namespace, table.postingKey] }), index("crawl_details_expiry_idx").on(table.expiresAt)]);
+
+// Normalized technology tags, derived from resumes.tech_stack and jobs.ai_analysis.techStack
+// (src/shared/lib/tech-tags.ts). Rebuilt on write / after every sync; never edited by hand.
+export const resumeTags = sqliteTable("resume_tags", {
+  resumeId: integer("resume_id").notNull().references(() => resumes.id, { onDelete: "cascade" }),
+  tagKey: text("tag_key").notNull(),
+  label: text("label").notNull(),
+}, table => [primaryKey({ columns: [table.resumeId, table.tagKey] }), index("resume_tags_tag_idx").on(table.tagKey)]);
+
+export const jobTags = sqliteTable("job_tags", {
+  jobId: integer("job_id").notNull().references(() => jobs.id, { onDelete: "cascade" }),
+  tagKey: text("tag_key").notNull(),
+  label: text("label").notNull(),
+}, table => [primaryKey({ columns: [table.jobId, table.tagKey] }), index("job_tags_tag_idx").on(table.tagKey)]);
