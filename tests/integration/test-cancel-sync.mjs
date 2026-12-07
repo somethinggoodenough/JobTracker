@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 const base=process.argv[2]||'http://127.0.0.1:4173';
 async function json(path,init){const r=await fetch(base+path,{...init,signal:AbortSignal.timeout(30000)});const d=await r.json();return{response:r,data:d};}
 const before=(await json('/api/jobs')).data;
 const previous=(await json('/api/sync/progress')).data.run;
 if(previous&&['running','cancelling'].includes(previous.status)&&Date.now()-Date.parse(previous.started_at)<30*60_000)throw new Error('已有活动同步，请先在网站中取消后再运行此测试');
 let lastId=previous?.id||0;
+// A deliberately slow source guarantees a crawl is still in flight when the cancel
+// arrives, however few real sources are enabled.
+const slow=createServer((request,response)=>{const timer=setTimeout(()=>{response.writeHead(200,{'content-type':'text/html'});response.end('<html></html>');},20000);request.on('close',()=>clearTimeout(timer));});
+await new Promise(resolve=>slow.listen(0,'127.0.0.1',resolve));
+const fixture=await json('/api/sources',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'cancel-sync fixture '+Date.now(),url:'http://127.0.0.1:'+slow.address().port+'/careers',adapter:'auto'})});
+assert.equal(fixture.response.status,201,JSON.stringify(fixture.data));
+try{
 for(let attempt=0;attempt<2;attempt++){
  const request=fetch(base+'/api/sync',{method:'POST',signal:AbortSignal.timeout(60000)}).then(async response=>({response,data:await response.json()}));
  let run;
@@ -37,3 +45,7 @@ assert(before.jobs.slice(0,10).every(j=>ids.has(j.id)),'取消应保留现有职
 assert.equal((await json('/api/sync/cancel',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).response.status,400);
 assert.equal((await json('/api/sync/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({runId:999999999})})).response.status,404);
 console.log('PASS: abort in-flight sync, preserve jobs, repeated cancel, restart, invalid run IDs, no writes after cancellation');
+}finally{
+ await fetch(base+'/api/sources/'+fixture.data.id,{method:'DELETE'});
+ slow.closeAllConnections();slow.close();
+}

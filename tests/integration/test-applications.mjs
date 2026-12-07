@@ -48,7 +48,7 @@ try{
  DELETE FROM jobs WHERE canonical_url=${sql(url)} AND posted_at<=${sql(new Date(Date.now()-7*86400000).toISOString())};
  DELETE FROM sources WHERE url=${sql(url)};`);
  detail=expectOK(await api(`/api/applications/${applicationId}`));assert.equal(detail.application.company,key);assert.equal(detail.application.description,'Snapshot JD for retention test');assert.equal(detail.history.length,4);
- assert.deepEqual(detail.application.classification,analysis,'The application retains its AI classification snapshot');
+ {const {visaSponsorship,...stored}=detail.application.classification;assert.deepEqual(stored,analysis,'The application retains its AI classification snapshot');assert(!visaSponsorship||['available','unavailable','unclear'].includes(visaSponsorship.status),'Derived sponsorship status is valid');}
  // Attach a library version, then prove ordinary application edits retain its saved metadata.
  let library=(await api('/api/resumes','POST',{name:key+' resume v1',target_role:'Backend intern',tech_stack:['Go'],content:'Private resume text'})).resume;resumeIds.push(library.id);
  const patch=()=>({...data,resume:detail.application.resume,status:detail.application.status,status_at:detail.application.status_at,version:detail.application.version});

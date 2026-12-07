@@ -46,7 +46,7 @@ try{
  async function fill(selector,value){await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),p=e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,${JSON.stringify(value)});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));})()`);}
  await call('Page.navigate',{url:base+'/'});await until(`!!document.querySelector('input[aria-label="搜索职位"]')&&!document.querySelector('main .animate-pulse')&&!!document.querySelector('main .job-card')`,'jobs ready');
  await fill('input[aria-label="搜索职位"]',marker);await until(`document.querySelectorAll('main .job-card').length===6&&[...document.querySelectorAll('main .job-card')].every(el=>el.textContent.includes(${JSON.stringify(marker)}))`,'synthetic jobs');
- assert.equal(await evaluate(`document.querySelectorAll('main .job-card [aria-label="美国签证赞助"]').length`),2);
+ assert.equal(await evaluate(`document.querySelectorAll('main .job-card [aria-label="美国签证赞助 明确提供"]').length`),2);
  for(const item of fixtures)assert(await evaluate(`!!document.querySelector('select[aria-label="岗位分类"] option[value="${item.category}"]')`));
  await fill('select[aria-label="岗位分类"]','quant_development');await until(`document.querySelectorAll('main .job-card').length===1&&document.querySelector('main .job-card').textContent.includes('Quant Developer')`,'quant filter');
  await fill('select[aria-label="岗位分类"]','data_science');await until(`document.querySelectorAll('main .job-card').length===1&&document.querySelector('main .job-card').textContent.includes('Data Scientist')`,'data science filter');

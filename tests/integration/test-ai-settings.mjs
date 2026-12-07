@@ -34,13 +34,13 @@ try{
  const submit=()=>evaluate(`document.querySelector('form[aria-label="每日 AI 筛选额度设置"]').requestSubmit()`);
  await call('Page.navigate',{url:base+'/'});await until(`!!document.querySelector('#daily-ai-limit')`,'settings form');
  if(await evaluate(`document.querySelector('form[aria-label="每日 AI 筛选额度设置"] input[type=checkbox]').checked`))await evaluate(`document.querySelector('form[aria-label="每日 AI 筛选额度设置"] input[type=checkbox]').click()`);
- await fill(250);await submit();await until(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('每日上限 250 次')`,'save chosen quota');
+ await fill(250);await submit();await until(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('每日上限 250 ·')`,'save chosen quota');
  await call('Page.reload');await until(`document.querySelector('#daily-ai-limit')?.value==='250'`,'quota survives reload');
  await evaluate(`document.querySelector('form[aria-label="每日 AI 筛选额度设置"] input[type=checkbox]').click()`);await submit();
- await until(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('每日上限 不限')`,'unlimited mode');
+ await until(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('每日上限 不限 ·')`,'unlimited mode');
  assert(await evaluate(`document.querySelector('#daily-ai-limit').disabled`));
  await evaluate(`document.querySelector('form[aria-label="每日 AI 筛选额度设置"] input[type=checkbox]').click()`);await fill(0);await submit();
- await until(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('每日上限 0 次')`,'pause mode');
+ await until(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('每日上限 0 ·')`,'pause mode');
  assert.equal((await json('/api/ai/settings')).data.dailyLimit,0);
  await call('Emulation.setDeviceMetricsOverride',{width:414,height:896,deviceScaleFactor:1,mobile:true});
  await call('Page.navigate',{url:base+'/'});await until(`document.querySelector('#daily-ai-limit')?.value==='0'`,'mobile persistence');
