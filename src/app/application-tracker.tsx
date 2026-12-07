@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowUpRight, Check, FileText, Plus, Search, Trash2, X } from "lucide-react";
-import { applicationStatuses, type ApplicationEvent, type ApplicationRecord, type ApplicationStatus } from "@/lib/application-types";
+import { applicationStatuses, type ApplicationEvent, type ApplicationRecord, type ApplicationStatus } from "@/modules/applications/domain/types";
 import { ClassificationTags, JobAnalysisPanel } from "@/components/job-classification";
 import ApplicationResumePicker, { type ResumeSelection } from "./application-resume-picker";
 import ApplicationAnalyticsPanel from "./application-analytics-panel";

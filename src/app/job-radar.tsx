@@ -6,7 +6,7 @@ import AiFilterPanel from "./ai-filter-panel";
 import DailyFortuneCard from "./daily-fortune-card";
 import ResumeManager from "./resume-manager";
 import { ClassificationTags, JobAnalysisPanel } from "@/components/job-classification";
-import { careerLevels, jobCategories, type JobAnalysis } from "@/lib/classification-types";
+import { careerLevels, jobCategories, type JobAnalysis } from "@/modules/screening/domain/classification";
 import type { FormEvent, ReactNode } from "react";
 import {
   ArrowUpRight, Building2, Check, ChevronRight, Clock3, Database, ExternalLink,

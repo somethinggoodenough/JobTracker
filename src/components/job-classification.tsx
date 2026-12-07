@@ -1,4 +1,4 @@
-import { careerLevels, jobCategories, type JobAnalysis } from "@/lib/classification-types";
+import { careerLevels, jobCategories, type JobAnalysis } from "@/modules/screening/domain/classification";
 import { useLanguage } from "@/shared/i18n/language-provider";
 
 const sponsorshipLabels = {

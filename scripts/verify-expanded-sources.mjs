@@ -7,7 +7,7 @@ const targets = screening ? screeningTargets : expandedTargets;
 const filter = process.argv.find(arg => arg.startsWith('--only='))?.slice(7).split(',');
 const selected = targets.filter(t => !filter || filter.includes(t.adapter) || filter.includes(t.name));
 const base = 'http://127.0.0.1:4173';
-const { crawlSource } = nodeMode ? await import('../src/lib/crawler.ts') : {};
+const { crawlSource } = nodeMode ? await import('../src/modules/crawling/crawl-source.ts') : {};
 if (!nodeMode) {
   const r = await fetch(`${base}/api/sources/import-registry`, { method: 'POST' });
   if (!r.ok) throw new Error(await r.text());

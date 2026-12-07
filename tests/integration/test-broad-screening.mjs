@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
 import {startBrowser} from '../../scripts/cdp-browser.mjs';
-import { AI_POLICY } from '../../src/lib/classification-types.ts';
+import { AI_POLICY } from '../../src/modules/screening/domain/classification.ts';
 
 const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173',marker='broad-screening-'+randomUUID(),now=new Date().toISOString();
 const quote='We offer visa sponsorship for this position.';

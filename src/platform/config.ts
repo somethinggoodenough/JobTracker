@@ -1,10 +1,9 @@
 // The only place that reads environment variables / Worker bindings for configuration.
 // Values come from the root .env (wrangler --env-file) and from tools/dev/start-local.mjs.
-import { env } from "cloudflare:workers";
+import { workerEnv } from "./cloudflare/env";
 import { z } from "zod";
-import { DEFAULT_DEEPSEEK_MODEL } from "@/lib/classification-types";
 
-const bindings = () => env as unknown as Record<string, unknown>;
+const bindings = () => (workerEnv() ?? {}) as unknown as Record<string, unknown>;
 
 /** Positive integer up to `max`; anything else (missing, malformed, out of range) → fallback. */
 const boundedInt = (fallback: number, max: number) =>
@@ -29,12 +28,13 @@ export function syncTuning() {
   };
 }
 
-export function deepseekConfig() {
+/** Raw LLM credentials/model from .env; defaults and validation live in the provider. */
+export function llmEnv() {
   const values = bindings();
-  const apiKey = String(values.DEEPSEEK_API_KEY || values.deepseekapi || "").trim();
-  const model = String(values.DEEPSEEK_MODEL || DEFAULT_DEEPSEEK_MODEL).trim();
-  if (!/^[a-zA-Z0-9._-]{1,80}$/.test(model)) throw new Error("DEEPSEEK_MODEL 配置无效");
-  return { apiKey, model };
+  return {
+    deepseekApiKey: String(values.DEEPSEEK_API_KEY || values.deepseekapi || "").trim(),
+    deepseekModel: values.DEEPSEEK_MODEL ? String(values.DEEPSEEK_MODEL) : undefined,
+  };
 }
 
 const localCrawlerSchema = z.object({

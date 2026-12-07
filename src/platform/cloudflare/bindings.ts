@@ -1,10 +1,16 @@
-import { env } from "cloudflare:workers";
+import { workerEnv } from "./env";
 
 export function getD1(): D1Database {
-  if (!env.DB) throw new Error("D1 数据库绑定 DB 不可用");
-  return env.DB;
+  const db = workerEnv()?.DB;
+  if (!db) throw new Error("D1 数据库绑定 DB 不可用");
+  return db;
 }
 
 export function getResumeBucket(): R2Bucket | undefined {
-  return env.BUCKET;
+  return workerEnv()?.BUCKET;
+}
+
+/** Cheap connectivity check for /api/health. */
+export async function pingDatabase() {
+  await getD1().prepare("SELECT 1").first();
 }

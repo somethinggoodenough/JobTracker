@@ -1,7 +1,7 @@
 import { useLanguage } from "../../shared/i18n/language-provider";
-import { kpis } from "@/lib/application-analytics-view";
+import { kpis } from "@/modules/applications/domain/analytics-view";
 import { formatPercent } from "./shared";
-import type { AnalyticsItem } from "@/lib/application-analytics";
+import type { AnalyticsItem } from "@/modules/applications";
 
 export default function KpiRow({ items, tracked, filtered }: { items: readonly AnalyticsItem[]; tracked: number; filtered: boolean }) {
   const { t, locale } = useLanguage();

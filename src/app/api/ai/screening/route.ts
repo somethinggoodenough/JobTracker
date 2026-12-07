@@ -1,6 +1,6 @@
 import { getD1 } from "@/platform/cloudflare/bindings";
-import { DEFAULT_SCREENING } from "@/lib/screening-defaults";
-import { saveScreeningSettings, screeningSettings, ScreeningConflictError, ScreeningInputError } from "@/lib/screening-settings";
+import { DEFAULT_SCREENING } from "@/modules/screening/domain/defaults";
+import { saveScreeningSettings, screeningSettings, ScreeningConflictError, ScreeningInputError } from "@/modules/screening";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 export async function GET() {

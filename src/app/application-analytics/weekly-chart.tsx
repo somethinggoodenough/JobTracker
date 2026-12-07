@@ -1,9 +1,9 @@
 import { Bar, BarChart, CartesianGrid, Rectangle, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip } from "@/shared/ui/chart";
-import { OUTCOMES, OUTCOME_STYLE, outcomeCounts, weekly } from "@/lib/application-analytics-view";
-import type { AnalyticsItem, AnalyticsOutcome } from "@/lib/application-analytics";
+import { OUTCOMES, OUTCOME_STYLE, outcomeCounts, weekly } from "@/modules/applications/domain/analytics-view";
 import { useLanguage } from "../../shared/i18n/language-provider";
 import { ChartCard, DataTable, EmptyChart, outcomeMark } from "./shared";
+import type { AnalyticsItem, AnalyticsOutcome } from "@/modules/applications";
 
 type Week = ReturnType<typeof weekly>[number];
 type StackSegment = { x?: number; y?: number; width?: number; height?: number; payload?: Week & { selected: Week["counts"] } };

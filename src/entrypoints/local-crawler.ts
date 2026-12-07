@@ -9,8 +9,8 @@ import { getHeapStatistics } from "node:v8";
 import { pathToFileURL } from "node:url";
 import { DeadlineError, withDeadline } from "@/shared/lib/deadline";
 import { withSyncSignal } from "@/shared/lib/cancellation";
-import { withScreeningRules } from "@/lib/screening-context";
 import { executeCrawl, isBuiltInBoard, requestLimiter, crawlMetrics, LOCAL_CRAWLER_CAPACITY, type CrawlMetrics, withCrawlWindow, ledger, postingContext, type SourceRecord } from "@/modules/crawling";
+import { withScreeningRules } from "@/modules/screening";
 
 // Same table as migration 0011 (crawl_details), kept in a separate SQLite file because
 // this process cannot reach the Worker's D1 database.

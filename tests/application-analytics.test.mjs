@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
-import { applicationAnalytics, buildAnalyticsItem, GHOST_DAYS } from '../src/lib/application-analytics.ts';
-import { kpis, weekly, funnel, skillGaps, groupRows, linkedItems, timeRange } from '../src/lib/application-analytics-view.ts';
-import { normalizeTechnologies } from '../src/lib/tech-aliases.ts';
+import { applicationAnalytics, buildAnalyticsItem, GHOST_DAYS } from '../src/modules/applications/server/analytics.ts';
+import { kpis, weekly, funnel, skillGaps, groupRows, linkedItems, timeRange } from '../src/modules/applications/domain/analytics-view.ts';
+import { normalizeTechnologies } from '../src/modules/screening/domain/tech-aliases.ts';
 
 const now = new Date('2026-11-18T12:00:00Z');
 const days = (ago = 0, offsetMs = 0) => new Date(now.getTime() - ago * 86400000 + offsetMs).toISOString();

@@ -1,8 +1,8 @@
 import { useId } from "react";
-import { OUTCOME_STYLE, responseCounts, skillGaps } from "@/lib/application-analytics-view";
-import type { AnalyticsItem } from "@/lib/application-analytics";
+import { OUTCOME_STYLE, responseCounts, skillGaps } from "@/modules/applications/domain/analytics-view";
 import { useLanguage } from "../../shared/i18n/language-provider";
 import { ChartCard, DataTable, EmptyChart } from "./shared";
+import type { AnalyticsItem } from "@/modules/applications";
 
 export default function SkillGapChart({ items, active, selected, onSelect }: {
   items: readonly AnalyticsItem[]; active: ReadonlySet<number> | null; selected?: string; onSelect: (skill: string) => void;

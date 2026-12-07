@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import { ruleRejection } from '../src/lib/job-classifier.ts';
-import { localShortlist } from '../src/lib/local-shortlist.ts';
+import { ruleRejection } from '../src/modules/screening/server/classifier.ts';
+import { localShortlist } from '../src/modules/screening/rules/shortlist.ts';
 import { dayWindow, isInCrawlWindow } from '../src/modules/crawling/engine/window.ts';
 
 let result;

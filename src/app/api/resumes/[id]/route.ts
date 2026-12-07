@@ -1,7 +1,7 @@
 import { getD1, getResumeBucket } from "@/platform/cloudflare/bindings";
-import { readResumeRequest } from "@/lib/resume-pdf";
-import { resumeId } from "@/lib/resume-types";
-import { deleteResume, getResume, resumeError, updateResume } from "@/lib/resumes";
+import { readResumeRequest } from "@/modules/resumes/domain/pdf";
+import { resumeId } from "@/modules/resumes/domain/types";
+import { deleteResume, getResume, resumeError, updateResume } from "@/modules/resumes";
 type Context = { params: Promise<{ id: string }> };
 const headers = { "Cache-Control": "no-store" };
 export async function GET(_request: Request, context: Context) {

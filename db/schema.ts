@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import { DEFAULT_DAILY_AI_LIMIT } from "../src/lib/ai-settings";
+import { DEFAULT_DAILY_AI_LIMIT } from "../src/modules/screening/budget/ai-settings";
 
 export const sources = sqliteTable("sources", {
   id: integer("id").primaryKey({ autoIncrement: true }),

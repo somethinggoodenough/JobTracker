@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { CoarseFilter, ScreeningRules } from "@/lib/screening-defaults";
-import type { ScreeningSettings } from "@/lib/screening-settings";
+import type { CoarseFilter, ScreeningRules } from "@/modules/screening/domain/defaults";
 import { useLanguage } from "../shared/i18n/language-provider";
+import type { ScreeningSettings } from "@/modules/screening";
 
 const switches: [keyof CoarseFilter, string][] = [
   ["rejectSeniorTitles", "提前排除 Senior / Staff / 管理岗位"],

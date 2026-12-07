@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CalendarDays, Check, Download, Eye, FileText, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
-import { RESUME_TIME_ZONE, resumeLocalTime, resumeLocalToIso, type ResumeRecord, type ResumeSummary } from "@/lib/resume-types";
-import { validateResumePdf } from "@/lib/resume-pdf";
+import { RESUME_TIME_ZONE, resumeLocalTime, resumeLocalToIso, type ResumeRecord, type ResumeSummary } from "@/modules/resumes/domain/types";
+import { validateResumePdf } from "@/modules/resumes/domain/pdf";
 import { useLanguage } from "../shared/i18n/language-provider";
 
 type Pages = { page: number; pageSize: number; total: number; totalPages: number };

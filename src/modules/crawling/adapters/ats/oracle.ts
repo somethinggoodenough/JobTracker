@@ -3,9 +3,9 @@ import { clean, fetchJson, stripHtml } from "@/modules/crawling/engine/http";
 import { mapDetails } from "@/modules/crawling/engine/detail-cache";
 import { createPostingSelection } from "@/modules/crawling/engine/policy";
 import { completePostingScan } from "@/modules/crawling/engine/posting-ledger";
-import { companyProfile } from "@/modules/catalog/company-profile";
 import { iso } from "@/modules/crawling/adapters/shared/dates";
 import { defineAdapter } from "@/modules/crawling/adapters/types";
+import { companyProfile } from "@/modules/catalog";
 
 export async function oracle(source: SourceRecord, origin: string): Promise<JobRecord[]> {
   const base = `${origin}/hcmRestApi/resources/latest`;

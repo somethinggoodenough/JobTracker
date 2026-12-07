@@ -1,8 +1,8 @@
 import { localCrawlerConfig } from "@/platform/config";
 import { currentSyncSignal, throwIfSyncCancelled } from "../../shared/lib/cancellation";
-import { currentScreeningRules } from "../../lib/screening-context";
 import { DeadlineError, withDeadline } from "../../shared/lib/deadline";
 import { currentCrawlWindow, executeCrawl, isBuiltInBoard, type LocalCrawlResult, crawlPerformance, type CrawlMetrics, type LocalCrawlerHealth, type SourceRecord, WorkdayRateLimitError, copyPostingScan, ledger } from "@/modules/crawling";
+import { currentScreeningRules } from "@/modules/screening";
 
 type CrawlOptions = { concurrency: number; crawlId: string; deadlineMs: number; sourceTimeoutMs: number };
 

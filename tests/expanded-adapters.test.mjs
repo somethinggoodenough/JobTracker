@@ -9,7 +9,7 @@ import { eightfoldLegacy } from '../src/modules/crawling/adapters/ats/eightfold-
 import { phenom } from '../src/modules/crawling/adapters/ats/phenom.ts';
 import { avature, htmlDiv } from '../src/modules/crawling/adapters/ats/avature.ts';
 import { staticArray } from '../src/modules/crawling/adapters/company/luchentech.ts';
-import { canonicalUrl } from '../src/lib/job-storage.ts';
+import { canonicalUrl } from '../src/modules/sync/server/ingest.ts';
 import { crawlSource, normalizeSource } from '../src/modules/crawling/crawl-source.ts';
 import { oracle } from '../src/modules/crawling/adapters/ats/oracle.ts';
 import { withCrawlWindow, dayWindow } from '../src/modules/crawling/engine/window.ts';

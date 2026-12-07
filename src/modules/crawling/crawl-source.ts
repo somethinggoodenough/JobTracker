@@ -1,10 +1,10 @@
 import type { JobRecord } from "@/modules/crawling/adapters/types";
-import { companyProfile } from "@/modules/catalog/company-profile";
 import { currentCrawlWindow, withCrawlWindow } from "@/modules/crawling/engine/window";
 import { hasPublicationDate, isCrawlCandidate, selectPostingRows } from "@/modules/crawling/engine/policy";
 import { ledger } from "@/modules/crawling/engine/posting-ledger";
 import { adapters, getAdapter, type AdapterId } from "@/modules/crawling/adapters/registry";
 import type { CrawlBatch, SourceRecord } from "@/modules/crawling/adapters/types";
+import { companyProfile } from "@/modules/catalog";
 
 /**
  * Resolve a source URL to an adapter and the URL to fetch. With "auto", adapters are

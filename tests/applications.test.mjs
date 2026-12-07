@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import { selectedApplicationResume } from '../src/lib/application-resume.ts';
-import { applicationInput, positiveId, isApplicationStatus } from '../src/lib/application-types.ts';
+import { selectedApplicationResume } from '../src/modules/applications/server/resume-snapshot.ts';
+import { applicationInput, positiveId, isApplicationStatus } from '../src/modules/applications/domain/types.ts';
 
 const valid={resume:' resume-v3.pdf ',email:' me@example.com ',status:'applied',applied_at:'2026-11-17T10:30:00-05:00',status_at:'2026-11-17T10:35:00-05:00',version:1};
 test('Application dates retain explicit timezone, and draft fields can be blank',()=>{

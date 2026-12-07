@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CalendarCheck2, Sparkles } from "lucide-react";
-import { drawDailyFortune, fortuneActions, fortuneDay, readFortune, type DailyFortune } from "@/lib/daily-fortune";
+import { drawDailyFortune, fortuneActions, fortuneDay, readFortune, type DailyFortune } from "@/modules/jobs/domain/daily-fortune";
 import { useLanguage } from "../shared/i18n/language-provider";
 
 const storageKey = "job-radar-daily-fortune";

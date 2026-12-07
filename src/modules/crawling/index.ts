@@ -13,3 +13,5 @@ export type { Freshness, FreshnessReason, PostingSnapshot } from "./engine/posti
 export { currentCrawlWindow, dayWindow, isInCrawlWindow, publicationTime, withCrawlWindow } from "./engine/window";
 export { WORKDAY_REQUEST_GAP_MS, WorkdayRateLimitError, isWorkdayHost, readWorkdayCooldown, saveWorkdayCooldown } from "./engine/workday-rate-limit";
 export type { WorkdayRateLimit } from "./engine/workday-rate-limit";
+export { adapterIds, getAdapter, isAdapterId, type AdapterId } from "./adapters/registry";
+

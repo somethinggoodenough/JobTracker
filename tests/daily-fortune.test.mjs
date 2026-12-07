@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { drawDailyFortune, fortuneDay, readFortune } from '../src/lib/daily-fortune.ts';
+import { drawDailyFortune, fortuneDay, readFortune } from '../src/modules/jobs/domain/daily-fortune.ts';
 
 test("daily fortune starts a new day at New York midnight, including daylight saving", () => {
   assert.equal(fortuneDay(new Date("2026-03-09T03:59:59Z")), "2026-03-08");

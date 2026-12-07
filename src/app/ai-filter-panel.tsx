@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { estimateAiCost } from "@/lib/ai-cost";
+import { estimateAiCost } from "@/modules/screening/domain/cost";
 import AiBudgetSettings, { type DailyBudget } from "./ai-budget-settings";
 import ScreeningSettingsEditor from "./screening-settings";
 import { useLanguage } from "../shared/i18n/language-provider";

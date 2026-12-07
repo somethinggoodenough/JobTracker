@@ -2,14 +2,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
-import { dailyModelBudget, reserveModelRequest, DailyModelLimit } from '../src/lib/ai-budget.ts';
-import { parseDailyLimit, saveAiSettings, aiSettings } from '../src/lib/ai-settings.ts';
+import { dailyModelBudget, reserveModelRequest, DailyModelLimit } from '../src/modules/screening/budget/daily-budget.ts';
+import { parseDailyLimit, saveAiSettings, aiSettings } from '../src/modules/screening/budget/ai-settings.ts';
 import { dayWindow, withCrawlWindow } from '../src/modules/crawling/engine/window.ts';
 import { createPostingSelection, selectPostingRows } from '../src/modules/crawling/engine/policy.ts';
-import { createJobClassifier, AwaitingClassification } from '../src/lib/job-classifier.ts';
-import { localShortlist } from '../src/lib/local-shortlist.ts';
-import { upsertJob } from '../src/lib/job-storage.ts';
-import { claimCandidate, reviewCurrentCandidate } from '../src/lib/job-candidates.ts';
+import { createJobClassifier, AwaitingClassification } from '../src/modules/screening/server/classifier.ts';
+import { localShortlist } from '../src/modules/screening/rules/shortlist.ts';
+import { upsertJob } from '../src/modules/sync/server/ingest.ts';
+import { claimCandidate, reviewCurrentCandidate } from '../src/modules/screening/server/candidate-queue.ts';
 
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');

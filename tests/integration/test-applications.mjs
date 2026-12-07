@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {verifyApplicationResumePicker} from './test-application-resume-picker.mjs';
-import { AI_POLICY } from '../../src/lib/classification-types.ts';
+import { AI_POLICY } from '../../src/modules/screening/domain/classification.ts';
 
 const analysis={accepted:true,categories:['backend_distributed'],careerLevel:'new_grad',countries:['US'],techStack:[],roleEvidence:'Snapshot JD',levelEvidence:'New Grad',locationEvidence:'New York',reason:'Synthetic application fixture'};
 const base=process.argv[2]||'http://127.0.0.1:4173';

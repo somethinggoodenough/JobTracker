@@ -1,11 +1,11 @@
-import { runSync } from "../../src/lib/sync";
+import { runSync } from "../../src/modules/sync/server/orchestrator";
 import { crawlForSync } from "../../src/platform/local-crawler/client";
 import { detailCache, mapDetails } from "../../src/modules/crawling/engine/detail-cache";
 import type { JobRecord } from "../../src/modules/crawling/adapters/types";
 import profiles from "../../data/company-adapters.json";
 import { POST as streamSync } from "../../src/app/api/sync/route";
 import { GET as progress } from "../../src/app/api/sync/progress/route";
-import { SYNC_HEARTBEAT_SOURCE } from "../../src/lib/sync-lifecycle";
+import { SYNC_HEARTBEAT_SOURCE } from "../../src/modules/sync/server/lifecycle";
 import registry from "../../data/source-registry.json";
 import { POST as verifySource } from "../../src/app/api/sources/[id]/route";
 

@@ -52,7 +52,7 @@ test('Cancelled contexts never start new HTTP requests',async t=>{
 
 function syncRoute(runSync){
  const code=ts.transpileModule(fs.readFileSync('src/app/api/sync/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const exports={};new Function('require','exports',code)(id=>id==='cloudflare:workers'?{waitUntil:()=>{}}:{runSync},exports);return exports.POST;
+ const exports={};new Function('require','exports',code)(id=>id.endsWith('cloudflare/wait-until')?{waitUntil:()=>{}}:{runSync},exports);return exports.POST;
 }
 
 test('Sync sends an immediate uncompressed heartbeat and preserves JSON compatibility',async()=>{

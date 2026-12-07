@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {samplePdf} from './fixtures/resume-pdf.mjs';
-import { resumeInput, resumeLocalTime, resumeLocalToIso, ResumeInputError } from '../src/lib/resume-types.ts';
-import { createResume, getResume, updateResume, deleteResume, listResumes, resumePdfResponse, ResumeConflict, ResumeNotFound } from '../src/lib/resumes.ts';
-import { MAX_PDF_BYTES, MAX_RESUME_REQUEST_BYTES, validateResumePdf, readResumeRequest } from '../src/lib/resume-pdf.ts';
+import { resumeInput, resumeLocalTime, resumeLocalToIso, ResumeInputError } from '../src/modules/resumes/domain/types.ts';
+import { createResume, getResume, updateResume, deleteResume, listResumes, resumePdfResponse, ResumeConflict, ResumeNotFound } from '../src/modules/resumes/server/resume-repository.ts';
+import { MAX_PDF_BYTES, MAX_RESUME_REQUEST_BYTES, validateResumePdf, readResumeRequest } from '../src/modules/resumes/domain/pdf.ts';
 
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');

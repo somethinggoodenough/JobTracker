@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
-import type { ApplicationAnalytics } from "@/lib/application-analytics";
-import { DIMENSIONS, groupRows, linkedItems, timeRange, type Dimension, type LinkedFilter } from "@/lib/application-analytics-view";
+import { DIMENSIONS, groupRows, linkedItems, timeRange, type Dimension, type LinkedFilter } from "@/modules/applications/domain/analytics-view";
 import { useLanguage } from "../shared/i18n/language-provider";
 import KpiRow from "./application-analytics/kpi-row";
 import WeeklyChart from "./application-analytics/weekly-chart";
@@ -12,6 +11,7 @@ import CoverageChart from "./application-analytics/coverage-chart";
 import SkillGapChart from "./application-analytics/skill-gap-chart";
 import GroupComparison from "./application-analytics/group-comparison";
 import { EmptyChart, OutcomeLegend } from "./application-analytics/shared";
+import type { ApplicationAnalytics } from "@/modules/applications";
 
 const dimensionStorageKey = "application-analytics-dimension";
 const rangeLabels = { all: "全部", "30": "近 30 天", "90": "近 90 天" } as const;

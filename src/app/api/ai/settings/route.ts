@@ -1,6 +1,5 @@
 import { getD1 } from "@/platform/cloudflare/bindings";
-import { aiSettings, parseDailyLimit, saveAiSettings } from "@/lib/ai-settings";
-import { dailyModelBudget } from "@/lib/ai-budget";
+import { aiSettings, parseDailyLimit, saveAiSettings, dailyModelBudget } from "@/modules/screening";
 export const dynamic = "force-dynamic";
 export async function GET() {
   return Response.json(await aiSettings(getD1()), { headers: { "Cache-Control": "no-store" } });

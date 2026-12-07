@@ -3,9 +3,9 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { BarChart2, Table2 } from "lucide-react";
 import { useLanguage } from "../../shared/i18n/language-provider";
-import { OUTCOMES, OUTCOME_STYLE } from "@/lib/application-analytics-view";
-import type { AnalyticsItem, AnalyticsOutcome } from "@/lib/application-analytics";
+import { OUTCOMES, OUTCOME_STYLE } from "@/modules/applications/domain/analytics-view";
 import type { Locale, Translate } from "@/shared/i18n/ui-language";
+import type { AnalyticsItem, AnalyticsOutcome } from "@/modules/applications";
 
 export function outcomeMark(outcome: AnalyticsOutcome): CSSProperties {
   const { color, outline } = OUTCOME_STYLE[outcome];

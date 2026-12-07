@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { DIMENSIONS, OUTCOMES, OUTCOME_STYLE, groupRows, outcomeCounts, type Dimension } from "@/lib/application-analytics-view";
-import type { AnalyticsItem } from "@/lib/application-analytics";
+import { DIMENSIONS, OUTCOMES, OUTCOME_STYLE, groupRows, outcomeCounts, type Dimension } from "@/modules/applications/domain/analytics-view";
 import { useLanguage } from "../../shared/i18n/language-provider";
 import { ApplicationPreview, ChartCard, DataTable, applicationLabel, outcomeMark } from "./shared";
+import type { AnalyticsItem } from "@/modules/applications";
 
 type Group = ReturnType<typeof groupRows>[number];
 

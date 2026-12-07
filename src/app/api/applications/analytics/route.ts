@@ -1,6 +1,5 @@
 import { getD1 } from "@/platform/cloudflare/bindings";
-import { applicationAnalytics } from "@/lib/application-analytics";
-import { applicationError } from "@/lib/applications";
+import { applicationAnalytics, applicationError } from "@/modules/applications";
 
 export const dynamic = "force-dynamic";
 

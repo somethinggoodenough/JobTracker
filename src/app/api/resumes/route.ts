@@ -1,6 +1,6 @@
 import { getD1, getResumeBucket } from "@/platform/cloudflare/bindings";
-import { createResume, listResumes, resumeError } from "@/lib/resumes";
-import { readResumeRequest } from "@/lib/resume-pdf";
+import { readResumeRequest } from "@/modules/resumes/domain/pdf";
+import { createResume, listResumes, resumeError } from "@/modules/resumes";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 export async function GET(request: Request) {

@@ -1,5 +1,5 @@
-import { waitUntil } from "cloudflare:workers";
-import { runSync } from "@/lib/sync";
+import { waitUntil } from "@/platform/cloudflare/wait-until";
+import { runSync } from "@/modules/sync";
 
 export const dynamic = "force-dynamic";
 

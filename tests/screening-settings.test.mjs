@@ -2,11 +2,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
-import { DEFAULT_SCREENING, AI_RESPONSE_CONTRACT } from '../src/lib/screening-defaults.ts';
-import { parseScreeningInput, screeningSettings, saveScreeningSettings, ScreeningConflictError } from '../src/lib/screening-settings.ts';
-import { withScreeningRules, currentScreeningRules } from '../src/lib/screening-context.ts';
-import { localShortlist } from '../src/lib/local-shortlist.ts';
-import { ruleRejection, classificationKey, createJobClassifier, parseDecision } from '../src/lib/job-classifier.ts';
+import { DEFAULT_SCREENING, AI_RESPONSE_CONTRACT } from '../src/modules/screening/domain/defaults.ts';
+import { parseScreeningInput, screeningSettings, saveScreeningSettings, ScreeningConflictError } from '../src/modules/screening/server/settings.ts';
+import { withScreeningRules, currentScreeningRules } from '../src/modules/screening/rules/context.ts';
+import { localShortlist } from '../src/modules/screening/rules/shortlist.ts';
+import { ruleRejection, classificationKey, createJobClassifier, parseDecision } from '../src/modules/screening/server/classifier.ts';
 import { bossCampus } from '../src/modules/crawling/adapters/company/boss-campus.ts';
 import { DEFAULT_CRAWL_FILTERS, currentCrawlFilters } from '../src/modules/crawling/engine/filters.ts';
 
