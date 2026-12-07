@@ -30,7 +30,7 @@ async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForS
   const now = new Date(startedAt).toISOString();
   const runDeadline = startedAt + tuning.runTimeoutMs;
   const cutoff = startedAt - 7 * DAY;
-  const sources = await db.prepare("SELECT id, name, url, adapter FROM sources WHERE enabled = 1 ORDER BY id")
+  const sources = await db.prepare("SELECT id, name, url, adapter FROM sources WHERE enabled = 1 AND paused = 0 ORDER BY id")
     .all<SourceRecord>();
   if (options.reviewOnly) sources.results = [];
   const pending = await db.prepare("SELECT COUNT(*) AS total FROM jobs WHERE ai_policy IS NULL OR ai_policy<>?1").bind(AI_POLICY).first<{ total: number }>();

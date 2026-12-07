@@ -8,6 +8,9 @@ export const sources = sqliteTable("sources", {
   url: text("url").notNull(),
   adapter: text("adapter").notNull().default("auto"),
   enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  // User pause, independent of `enabled` (which tracks whether the last verification succeeded).
+  paused: integer("paused", { mode: "boolean" }).notNull().default(false),
+  pausedAt: text("paused_at"),
   lastSuccessAt: text("last_success_at"),
   lastError: text("last_error"),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),

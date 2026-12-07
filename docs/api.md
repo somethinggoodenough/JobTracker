@@ -33,6 +33,7 @@
 - `GET/POST /api/sources`：读取或添加招聘来源。POST 传 `{ name, url, adapter? }`；`adapter` 省略或为 `auto` 时按 URL 识别，指定时必须是已注册的适配器 ID，否则返回 400。
 - `POST /api/sources/import-registry`：导入仓库内维护的来源清单。
 - `POST /api/sources/:id`：验证指定来源。
+- `PATCH /api/sources/:id`：`{ "paused": true|false }` 暂停或恢复一个来源；`PATCH /api/sources`：`{ "ids": [..], "paused": .. }` 批量操作。暂停的来源不参与同步，已有职位按保留期自然过期；`enabled` 仍只表示最近一次验证是否成功。
 - `DELETE /api/sources/:id`：删除来源及对应职位。
 
 ## 同步与健康检查

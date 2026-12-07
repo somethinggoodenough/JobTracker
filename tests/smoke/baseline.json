@@ -144,6 +144,8 @@
         "sources[].last_error",
         "sources[].last_success_at",
         "sources[].name",
+        "sources[].paused",
+        "sources[].paused_at",
         "sources[].updated_at",
         "sources[].url"
       ]

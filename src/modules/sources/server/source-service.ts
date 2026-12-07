@@ -31,6 +31,18 @@ export async function createSource(db: D1Database, payload: NewSource) {
   }
 }
 
+/** Pause or resume sources. Paused sources are skipped by sync; their jobs age out normally. */
+export async function setSourcesPaused(db: D1Database, ids: number[], paused: boolean) {
+  const unique = [...new Set(ids)].filter(id => Number.isSafeInteger(id) && id > 0);
+  if (!unique.length) throw new AppError(400, "请选择要操作的来源");
+  const now = new Date().toISOString();
+  const results = await db.batch(unique.map(id => db.prepare("UPDATE sources SET paused=?1,paused_at=?2,updated_at=?3 WHERE id=?4")
+    .bind(paused ? 1 : 0, paused ? now : null, now, id)));
+  const changed = results.reduce((sum, result) => sum + Number(result.meta.changes ?? 0), 0);
+  if (!changed) throw new AppError(404, "来源不存在");
+  return { changed, paused };
+}
+
 export async function deleteSource(db: D1Database, sourceId: number) {
   await db.batch([
     db.prepare("DELETE FROM jobs WHERE source_id=?1").bind(sourceId),
