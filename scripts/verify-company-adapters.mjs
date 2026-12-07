@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { crawlSource } from '../src/lib/crawler.ts';
+import { crawlSource } from '../src/modules/crawling/crawl-source.ts';
 const profiles=JSON.parse(fs.readFileSync('data/company-adapters.json','utf8'));
 const names=process.argv.slice(2);
 const candidates=profiles.filter(p=>!names.length||names.includes(p.name));

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { crawlSource } from '../src/lib/crawler.ts';
-import { withCrawlWindow, dayWindow } from '../src/lib/crawl-window.ts';
+import { crawlSource } from '../src/modules/crawling/crawl-source.ts';
+import { withCrawlWindow, dayWindow } from '../src/modules/crawling/engine/window.ts';
 
 const tasks=[
  {name:'Greenhouse example: Imbue',url:'https://job-boards.greenhouse.io/imbue',adapter:'greenhouse'},

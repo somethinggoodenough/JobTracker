@@ -1,4 +1,3 @@
-import type { JobRecord } from "./job-types";
 import { AI_POLICY, CLASSIFIER_VERSION, careerLevels, jobCategories, type JobAnalysis, type JobDecision } from "./classification-types";
 import { currentSyncSignal, syncDelay, throwIfSyncCancelled } from "../shared/lib/cancellation";
 import { withDeadline } from "../shared/lib/deadline";
@@ -7,6 +6,7 @@ import { reserveModelRequest } from "./ai-budget";
 import { confirmedUsSponsorship } from "./sponsorship";
 import { AI_RESPONSE_CONTRACT, type CoarseFilter, type ScreeningRules } from "./screening-defaults";
 import { currentScreeningRules, screeningIdentity } from "./screening-context";
+import type { JobRecord } from "@/modules/crawling";
 
 const normalize = (text: string) => text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
 export function ruleRejection(job: JobRecord, coarse: CoarseFilter = currentScreeningRules().coarse): string | null {

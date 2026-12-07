@@ -1,5 +1,5 @@
-import { dayWindow } from "./crawl-window";
 import { aiSettings } from "./ai-settings";
+import { dayWindow } from "@/modules/crawling";
 export class DailyModelLimit extends Error {
   constructor(limit?: number | null) { super(limit === 0 ? "AI 筛选已暂停：每日额度为 0，可在页面调整后继续" : "今日 AI 额度已用完，候选已排队；可调整每日上限，或等待纽约时间次日恢复"); }
 }

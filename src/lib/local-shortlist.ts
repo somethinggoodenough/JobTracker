@@ -1,6 +1,6 @@
-import type { JobRecord } from "./job-types";
 import { currentScreeningRules } from "./screening-context";
 import type { CoarseFilter } from "./screening-defaults";
+import type { JobRecord } from "@/modules/crawling";
 export const SHORTLIST_VERSION = "broad-technical-early-career-v3";
 
 function requiresSeniorExperience(description: string, maximum: number | null): boolean {

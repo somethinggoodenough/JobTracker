@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDetailStore } from '../src/entrypoints/local-crawler.ts';
 import { withSyncSignal } from '../src/shared/lib/cancellation.ts';
-import { crawlSource } from '../src/lib/crawler.ts';
-import { detailCache } from '../src/lib/detail-cache.ts';
-import { requestLimiter, crawlMetrics, crawlPerformance } from '../src/lib/crawl-performance.ts';
-import { dayWindow, withCrawlWindow } from '../src/lib/crawl-window.ts';
-import { numberedPages } from '../src/lib/list-pages.ts';
-import { fetchSource } from '../src/lib/crawler-http.ts';
-import { workdayRateLimit, WorkdayRateLimitError, WORKDAY_REQUEST_GAP_MS } from '../src/lib/workday-rate-limit.ts';
+import { crawlSource } from '../src/modules/crawling/crawl-source.ts';
+import { detailCache } from '../src/modules/crawling/engine/detail-cache.ts';
+import { requestLimiter, crawlMetrics, crawlPerformance } from '../src/modules/crawling/engine/performance.ts';
+import { dayWindow, withCrawlWindow } from '../src/modules/crawling/engine/window.ts';
+import { numberedPages } from '../src/modules/crawling/engine/list-pages.ts';
+import { fetchSource } from '../src/modules/crawling/engine/http.ts';
+import { workdayRateLimit, WorkdayRateLimitError, WORKDAY_REQUEST_GAP_MS } from '../src/modules/crawling/engine/workday-rate-limit.ts';
 
 test('Warm crawl skips unchanged details, refreshes revised details and keeps the publication window', async t => {
   const store = openDetailStore(':memory:');

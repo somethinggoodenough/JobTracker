@@ -1,7 +1,6 @@
 import { getD1 } from "../platform/cloudflare/bindings";
-import type { JobRecord, SourceRecord, SyncSummary } from "./job-types";
+import type { SyncSummary } from "@/modules/sync/domain/types";
 import { createSyncControl, syncDelay, throwIfSyncCancelled, withSyncSignal } from "../shared/lib/cancellation";
-import { dayWindow, withCrawlWindow } from "./crawl-window";
 import { AI_POLICY } from "./classification-types";
 import { createJobClassifier } from "./job-classifier";
 import { deepseekConfig, syncTuning } from "@/platform/config";
@@ -11,12 +10,10 @@ import { DailyModelLimit } from "./ai-budget";
 import { claimCandidate, reviewCurrentCandidate, type ClaimedCandidate } from "./job-candidates";
 import { screeningSettings } from "./screening-settings";
 import { withScreeningRules } from "./screening-context";
-import { crawlMetrics, requestLimiter, LOCAL_CRAWLER_CAPACITY } from "./crawl-performance";
 import { crawlForSync, usesLocalCrawler, localCrawlerDiagnostics, localCrawlerHealth, LocalCrawlerDisconnected } from "../platform/local-crawler/client";
 import { DeadlineError, withDeadline } from "../shared/lib/deadline";
 import { failedSourceSnapshots, recoverStaleSync, SYNC_HEARTBEAT_INTERVAL_MS, SYNC_HEARTBEAT_SOURCE } from "./sync-lifecycle";
-import { isWorkdayHost, readWorkdayCooldown, saveWorkdayCooldown, WORKDAY_REQUEST_GAP_MS, WorkdayRateLimitError } from "./workday-rate-limit";
-import { backfillPostingLedger, ledger, readPostingLedger, savePostingSnapshot } from "./posting-ledger";
+import { type JobRecord, type SourceRecord, dayWindow, withCrawlWindow, crawlMetrics, requestLimiter, LOCAL_CRAWLER_CAPACITY, isWorkdayHost, readWorkdayCooldown, saveWorkdayCooldown, WORKDAY_REQUEST_GAP_MS, WorkdayRateLimitError, backfillPostingLedger, ledger, readPostingLedger, savePostingSnapshot } from "@/modules/crawling";
 
 const DAY = 86_400_000;
 type SyncOptions = { reviewOnly?: boolean; signal?: AbortSignal };

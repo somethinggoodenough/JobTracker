@@ -1,8 +1,7 @@
 import { AI_POLICY } from "./classification-types";
 import { AwaitingClassification, createJobClassifier } from "./job-classifier";
-import { mapPool } from "./crawler-http";
 import { currentSyncSignal, throwIfSyncCancelled } from "../shared/lib/cancellation";
-import type { JobRecord } from "./job-types";
+import { mapPool, type JobRecord } from "@/modules/crawling";
 
 type StoredJob = { id: number; company: string; title: string; location: string; description: string; canonical_url: string;
   workplace_type: string | null; employment_type: string | null; department: string | null; posted_at: string;

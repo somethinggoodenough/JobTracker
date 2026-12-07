@@ -1,6 +1,6 @@
-import { dayWindow } from "./crawl-window";
 import { AI_POLICY, careerLevels, jobCategories } from "./classification-types";
 import companyCountries from "../../data/company-countries.json";
+import { dayWindow } from "@/modules/crawling";
 
 export const JOBS_PAGE_SIZE = 50;
 export const DEFAULT_FRESHNESS = "published,new,uncertain";

@@ -1,7 +1,7 @@
 import { runSync } from "../../src/lib/sync";
 import { crawlForSync } from "../../src/platform/local-crawler/client";
-import { detailCache, mapDetails } from "../../src/lib/detail-cache";
-import type { JobRecord } from "../../src/lib/job-types";
+import { detailCache, mapDetails } from "../../src/modules/crawling/engine/detail-cache";
+import type { JobRecord } from "../../src/modules/crawling/adapters/types";
 import profiles from "../../data/company-adapters.json";
 import { POST as streamSync } from "../../src/app/api/sync/route";
 import { GET as progress } from "../../src/app/api/sync/progress/route";

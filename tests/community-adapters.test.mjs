@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import { githubListingsUrl, parseCommunityListings, parseSimplifyDetail, githubJobs } from '../src/lib/community-crawlers.ts';
-import { normalizeSource, crawlSource } from '../src/lib/crawler.ts';
-import { dayWindow, withCrawlWindow } from '../src/lib/crawl-window.ts';
+import { githubListingsUrl, parseCommunityListings, parseSimplifyDetail, githubJobs } from '../src/modules/crawling/adapters/community/github-jobs.ts';
+import { normalizeSource, crawlSource } from '../src/modules/crawling/crawl-source.ts';
+import { dayWindow, withCrawlWindow } from '../src/modules/crawling/engine/window.ts';
 import { withSyncSignal } from '../src/shared/lib/cancellation.ts';
 
 const window=dayWindow(new Date('2026-11-18T12:00:00Z'));

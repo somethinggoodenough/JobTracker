@@ -1,8 +1,7 @@
 import { getD1 } from "@/platform/cloudflare/bindings";
-import { normalizeSource } from "@/lib/crawler";
 import registry from "../../../../../data/source-registry.json";
-import { companyProfile } from "@/lib/company-crawlers";
-import type { SourceRecord } from "@/lib/job-types";
+import { companyProfile } from "@/modules/catalog/company-profile";
+import { normalizeSource, type SourceRecord } from "@/modules/crawling";
 
 export async function POST() {
   const db = getD1();

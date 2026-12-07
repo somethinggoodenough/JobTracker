@@ -4,7 +4,7 @@ import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import { ruleRejection } from '../src/lib/job-classifier.ts';
 import { localShortlist } from '../src/lib/local-shortlist.ts';
-import { dayWindow, isInCrawlWindow } from '../src/lib/crawl-window.ts';
+import { dayWindow, isInCrawlWindow } from '../src/modules/crawling/engine/window.ts';
 
 let result;
 for(const filename of fs.readdirSync('outputs').filter(n=>n.startsWith('before-ai-filter-')&&n.endsWith('.sqlite'))){

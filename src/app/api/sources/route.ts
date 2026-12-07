@@ -1,6 +1,5 @@
-import { normalizeSource } from "@/lib/crawler";
 import { getD1 } from "@/platform/cloudflare/bindings";
-import type { SourceAdapter } from "@/lib/job-types";
+import { normalizeSource, type SourceAdapter } from "@/modules/crawling";
 
 export const dynamic = "force-dynamic";
 

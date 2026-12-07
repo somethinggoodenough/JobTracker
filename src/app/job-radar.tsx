@@ -15,8 +15,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../shared/i18n/language-provider";
 import type { Translate } from "@/shared/i18n/ui-language";
-import type { WorkdayRateLimit } from "@/lib/workday-rate-limit";
-import type { Freshness, FreshnessReason } from "@/lib/posting-ledger";
+import type { WorkdayRateLimit, Freshness, FreshnessReason } from "@/modules/crawling";
 
 type Job = {
   id: number; application_id?: number | null; company: string; title: string; location: string; workplace_type?: string;
@@ -383,7 +382,7 @@ function SyncProgressPanel({ progress, syncing, error }: { progress: SyncProgres
   const stages: Record<string, string> = { queued: t("等待中"), fetching: t("抓取职位列表 / 详情"), saving: t("去重并写入数据库"), classifying: t("预筛、缓存检查 / AI 审核"), deferred: t("今日额度用完，剩余候选已排队"), success: t("完成"), partial: t("部分完成"), failed: t("失败"), cancelled: t("已取消"), rate_limited: t("Workday 限流，已跳过") };
   function sourceRow(row: SourceProgress) {
     const slow = row.stage === "fetching" && row.started_at && clock - Date.parse(row.started_at) >= 120_000;
-    const metrics = row.metrics_json ? JSON.parse(row.metrics_json) as import("@/lib/crawl-performance").CrawlMetrics : null;
+    const metrics = row.metrics_json ? JSON.parse(row.metrics_json) as import("@/modules/crawling").CrawlMetrics : null;
     const cooldown = metrics?.workdayCooldown;
     const seconds = (ms: number) => t("{0} 秒", (ms / 1000).toFixed(1));
     return <li key={row.source_id} className="border-t border-radar-line py-3 text-sm">

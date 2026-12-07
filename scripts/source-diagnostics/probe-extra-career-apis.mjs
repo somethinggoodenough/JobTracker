@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { careerSession } from '../../src/lib/career-session.ts';
+import { careerSession } from '../../src/modules/crawling/engine/career-session.ts';
 
 const session=careerSession(), post=body=>({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const tasks={

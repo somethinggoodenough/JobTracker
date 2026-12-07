@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { normalizeSource } from '../src/lib/crawler.ts';
+import { normalizeSource } from '../src/modules/crawling/crawl-source.ts';
+import { adapterIds } from '../src/modules/crawling/adapters/registry.ts';
 
 const baseline = JSON.parse(fs.readFileSync('tests/fixtures/adapter-baseline.json', 'utf8'));
 const resolve = (url, requested) => {
@@ -12,9 +13,8 @@ const resolve = (url, requested) => {
 };
 
 test('adapter IDs match the persisted baseline', () => {
-  const union = fs.readFileSync('src/lib/job-types.ts', 'utf8').match(/export type SourceAdapter =([^;]+);/)[1];
-  const ids = [...union.matchAll(/"([a-z_]+)"/g)].map(m => m[1]).sort();
-  assert.deepEqual(ids, baseline.ids);
+  assert.deepEqual(['auto', ...adapterIds.filter(id => id !== 'auto')].sort(), baseline.ids);
+  assert.equal(new Set(adapterIds).size, adapterIds.length, 'duplicate adapter id');
 });
 
 test('URL auto-detection resolves every registry URL to the same adapter and fetch URL', () => {

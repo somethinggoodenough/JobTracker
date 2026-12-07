@@ -7,7 +7,8 @@ import { parseScreeningInput, screeningSettings, saveScreeningSettings, Screenin
 import { withScreeningRules, currentScreeningRules } from '../src/lib/screening-context.ts';
 import { localShortlist } from '../src/lib/local-shortlist.ts';
 import { ruleRejection, classificationKey, createJobClassifier, parseDecision } from '../src/lib/job-classifier.ts';
-import { bossCampus } from '../src/lib/expanded-crawlers.ts';
+import { bossCampus } from '../src/modules/crawling/adapters/company/boss-campus.ts';
+import { DEFAULT_CRAWL_FILTERS, currentCrawlFilters } from '../src/modules/crawling/engine/filters.ts';
 
 const fresh=()=>structuredClone(DEFAULT_SCREENING);
 const input=()=>({...fresh(),version:1});
@@ -80,4 +81,10 @@ test('Custom prompt reaches DeepSeek and cannot reuse an approval from another p
 test('BOSS own campus reads fifty undated full JDs without confusing update/end dates with publication',async t=>{
  t.mock.method(globalThis,'fetch',async(_url,init)=>{const b=JSON.parse(init.body);assert.equal(b.pageSize,50);assert.equal(b.encryptPageId,'official-page');return Response.json({code:0,zpData:{count:66,hasMore:true,geekVolunteerVOS:Array.from({length:66},(_,i)=>({encryptJobId:String(i),jobName:'Java Intern',orgName:'BOSS直聘',postDescription:'Build backend systems and distributed services using Java and SQL.',addressName:'中国北京',url:`https://www.zhipin.com/campus/job/${i}`,updateTimeStr:'2026-11-18',endTime:'2099-01-01'}))}});});
  const jobs=await bossCampus({id:1,name:'Boss直聘（公司校招）',url:'https://www.zhipin.com/campus/pc/',adapter:'boss_campus'},'official-page');assert.equal(jobs.length,50);assert(jobs.every(j=>j.postedAt===null));assert.match(jobs[0].description,/Java and SQL/);assert.equal(jobs[0].company,'BOSS直聘');
+});
+
+test('Crawl filter defaults match the default coarse rules, and screening rules set them', () => {
+ assert.equal(DEFAULT_CRAWL_FILTERS.rejectForeignLocations, DEFAULT_SCREENING.coarse.rejectForeignLocations);
+ const rules = { ...DEFAULT_SCREENING, coarse: { ...DEFAULT_SCREENING.coarse, rejectForeignLocations: false } };
+ assert.equal(withScreeningRules(rules, () => currentCrawlFilters().rejectForeignLocations), false);
 });

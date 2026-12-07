@@ -1,10 +1,7 @@
 import { getD1 } from "@/platform/cloudflare/bindings";
-import { crawlSource } from "@/lib/crawler";
-import type { SourceRecord } from "@/lib/job-types";
-import { companyProfile } from "@/lib/company-crawlers";
-import { crawlMetrics, crawlPerformance, requestLimiter } from "@/lib/crawl-performance";
-import { isWorkdayHost, readWorkdayCooldown, saveWorkdayCooldown, WorkdayRateLimitError, type WorkdayRateLimit } from "@/lib/workday-rate-limit";
+import { companyProfile } from "@/modules/catalog/company-profile";
 import { withSyncSignal } from "@/shared/lib/cancellation";
+import { crawlSource, type SourceRecord, crawlMetrics, crawlPerformance, requestLimiter, isWorkdayHost, readWorkdayCooldown, saveWorkdayCooldown, WorkdayRateLimitError, type WorkdayRateLimit } from "@/modules/crawling";
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;

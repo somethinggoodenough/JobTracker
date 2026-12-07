@@ -63,7 +63,7 @@ async function run(mode, index) {
     sidecarPort = await listen(sidecar);
     fixtures.push(sidecar);
   } else if (mode === "workday") {
-    const { workdayRateLimit, WorkdayRateLimitError } = await import("../../src/lib/workday-rate-limit.ts");
+    const { workdayRateLimit, WorkdayRateLimitError } = await import("../../src/modules/crawling/engine/workday-rate-limit.ts");
     const sidecar = createLocalCrawler({ key, filename: resolve(state, "workday-details.sqlite"), execute: async (_db, source, { metrics }) => {
       workdayCalls.push({ name: source.name, started: Date.now() });
       if (source.name === "NVIDIA" && workdayResponse !== "ok") {

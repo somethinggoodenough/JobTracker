@@ -1,7 +1,6 @@
-import type { JobRecord, SourceRecord } from "./job-types";
 import { classificationKey, type createJobClassifier } from "./job-classifier";
-import { isCrawlCandidate } from "./crawl-policy";
 import type { ScreeningRules } from "./screening-defaults";
+import { type JobRecord, type SourceRecord, isCrawlCandidate } from "@/modules/crawling";
 
 const freshnessOrder = (row: "job_candidates" | "excluded") => `CASE json_extract(${row}.payload_json,'$.freshness.freshness')
   WHEN 'published' THEN 4 WHEN 'new' THEN 3 WHEN 'uncertain' THEN 2 WHEN 'baseline' THEN 1 ELSE 0 END`;

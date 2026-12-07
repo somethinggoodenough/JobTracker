@@ -7,14 +7,10 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { getHeapStatistics } from "node:v8";
 import { pathToFileURL } from "node:url";
-import { executeCrawl, isBuiltInBoard } from "@/lib/crawl-execution";
-import { requestLimiter, crawlMetrics, LOCAL_CRAWLER_CAPACITY, type CrawlMetrics } from "@/lib/crawl-performance";
 import { DeadlineError, withDeadline } from "@/shared/lib/deadline";
 import { withSyncSignal } from "@/shared/lib/cancellation";
-import { withCrawlWindow } from "@/lib/crawl-window";
 import { withScreeningRules } from "@/lib/screening-context";
-import { ledger, postingContext } from "@/lib/posting-ledger";
-import type { SourceRecord } from "@/lib/job-types";
+import { executeCrawl, isBuiltInBoard, requestLimiter, crawlMetrics, LOCAL_CRAWLER_CAPACITY, type CrawlMetrics, withCrawlWindow, ledger, postingContext, type SourceRecord } from "@/modules/crawling";
 
 // Same table as migration 0011 (crawl_details), kept in a separate SQLite file because
 // this process cannot reach the Worker's D1 database.

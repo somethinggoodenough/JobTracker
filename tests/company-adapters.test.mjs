@@ -2,10 +2,15 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
-import { parseGoogle, parseApple, amazon, eightfold, tencent, comeet } from '../src/lib/company-crawlers.ts';
-import { crawlSource } from '../src/lib/crawler.ts';
+import { parseGoogle } from '../src/modules/crawling/adapters/company/google.ts';
+import { parseApple } from '../src/modules/crawling/adapters/company/apple.ts';
+import { amazon } from '../src/modules/crawling/adapters/company/amazon.ts';
+import { eightfold } from '../src/modules/crawling/adapters/ats/eightfold.ts';
+import { tencent } from '../src/modules/crawling/adapters/company/tencent.ts';
+import { comeet } from '../src/modules/crawling/adapters/ats/comeet.ts';
+import { crawlSource } from '../src/modules/crawling/crawl-source.ts';
 import { createSyncControl, withSyncSignal, syncDelay } from '../src/shared/lib/cancellation.ts';
-import { fetchJson } from '../src/lib/crawler-http.ts';
+import { fetchJson } from '../src/modules/crawling/engine/http.ts';
 
 const json=body=>Response.json(body);
 const source={id:1,name:'Test company',url:'https://example.test/careers',adapter:'auto'};

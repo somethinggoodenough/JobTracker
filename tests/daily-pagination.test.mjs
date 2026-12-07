@@ -1,11 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import { dayWindow, withCrawlWindow, isInCrawlWindow, currentCrawlWindow, publicationTime } from '../src/lib/crawl-window.ts';
+import { dayWindow, withCrawlWindow, isInCrawlWindow, currentCrawlWindow, publicationTime } from '../src/modules/crawling/engine/window.ts';
 import { jobQuery, pagination } from '../src/lib/job-query.ts';
 import { AI_POLICY } from '../src/lib/classification-types.ts';
-import { crawlSource } from '../src/lib/crawler.ts';
-import { eightfold, tencent } from '../src/lib/company-crawlers.ts';
+import { crawlSource } from '../src/modules/crawling/crawl-source.ts';
+import { eightfold } from '../src/modules/crawling/adapters/ats/eightfold.ts';
+import { tencent } from '../src/modules/crawling/adapters/company/tencent.ts';
 
 const window=dayWindow(new Date('2026-11-17T12:00:00Z'));
 

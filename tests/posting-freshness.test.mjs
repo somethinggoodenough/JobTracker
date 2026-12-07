@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createLocalCrawler } from '../src/entrypoints/local-crawler.ts';
 import { localD1 } from './local-d1.mjs';
-import { createPostingSelection } from '../src/lib/crawl-policy.ts';
-import { dayWindow, withCrawlWindow } from '../src/lib/crawl-window.ts';
+import { createPostingSelection } from '../src/modules/crawling/engine/policy.ts';
+import { dayWindow, withCrawlWindow } from '../src/modules/crawling/engine/window.ts';
 import { upsertJob } from '../src/lib/job-storage.ts';
 import { createJobClassifier } from '../src/lib/job-classifier.ts';
-import * as lib from '../src/lib/posting-ledger.ts';
+import * as lib from '../src/modules/crawling/engine/posting-ledger.ts';
 
 const now = Date.parse('2026-11-19T19:00:00Z'), hour = 3600_000;
 const stamp = new Date(now).toISOString(), ago = hours => new Date(now-hours*hour).toISOString();
