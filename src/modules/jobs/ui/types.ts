@@ -8,6 +8,7 @@ export type Job = {
   classification: JobAnalysis | null;
   publication_verified: number;
   freshness?: Freshness; appeared_after?: string | null; freshness_reason?: FreshnessReason | null;
+  seen_at?: string | null; hidden_at?: string | null; hidden_reason?: string | null;
 };
 
 export type Stats = { total: number; companies: number; new_today: number };

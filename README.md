@@ -19,7 +19,7 @@
 | `npm run typecheck` / `npm run lint` | 类型检查；ESLint（含模块依赖规则） |
 | `npm test` | 全部单元测试，无需启动网站 |
 | `npm run smoke -- http://127.0.0.1:4173` | 检查页面与只读接口的字段结构，需先启动本地网站 |
-| `npm run test:integration -- http://127.0.0.1:4173` | 浏览器与接口集成检查，会写入并清理测试数据 |
+| `npm run test:integration -- <测试实例地址>` | 浏览器与接口集成检查，会写入并清理测试数据；必须显式给地址，请指向测试实例而不是日常使用的 4173 |
 | `npm run db:generate` / `npm run db:migrate` | 根据 schema 生成迁移；执行尚未应用的迁移 |
 
 集成检查会写入测试数据或修改设置，建议对单独的本地测试库运行，具体见[本地部署指南](docs/operations.md)。

@@ -3,3 +3,4 @@ export { listJobs, jobStats } from "./server/job-service";
 export { pagination } from "./server/job-query";
 
 export { jobTagFacets, refreshJobTags } from "./server/job-tags";
+export { markJob, type MarkChange } from "./server/job-marks";

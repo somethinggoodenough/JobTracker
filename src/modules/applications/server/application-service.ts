@@ -7,6 +7,7 @@ import { byUrgency, followUpFor, type FollowUp, type FollowUpInput } from "../do
 import { selectedApplicationResume } from "./resume-snapshot";
 
 const EXPIRED = "该职位已过期，请刷新职位列表";
+const BOARD_LIMIT = 500;
 
 export async function listApplications(db: D1Database, url: URL) {
   const search = (url.searchParams.get("q") || "").trim().slice(0, 200);
@@ -14,12 +15,15 @@ export async function listApplications(db: D1Database, url: URL) {
   if (status && !isApplicationStatus(status)) throw new ApplicationInputError("无效的申请状态");
   const where = "(?1='' OR instr(lower(company),lower(?1))>0 OR instr(lower(title),lower(?1))>0 OR instr(lower(email),lower(?1))>0) AND (?2='' OR status=?2)";
   const count = await db.prepare(`SELECT COUNT(*) AS total FROM applications WHERE ${where}`).bind(search, status).first<{ total: number }>();
+  // board=1: every record on one page (the kanban); a personal tracker stays well below the cap.
+  const board = url.searchParams.get("board") === "1";
   const page = Number(url.searchParams.get("page")) || 1;
-  const pages = pagination(count?.total ?? 0, Number.isSafeInteger(page) ? Math.max(1, page) : 1);
+  const pages = board ? { page: 1, pageSize: BOARD_LIMIT, total: count?.total ?? 0, totalPages: 1, offset: 0 }
+    : pagination(count?.total ?? 0, Number.isSafeInteger(page) ? Math.max(1, page) : 1);
   const rows = await db.prepare(`SELECT id,original_job_id,company,title,location,canonical_url,apply_url,source_name,
     resume,resume_id,resume_snapshot,email,applied_at,status,status_at,version,created_at,updated_at FROM applications WHERE ${where}
     ORDER BY updated_at DESC,id DESC LIMIT ?3 OFFSET ?4`).bind(search, status, pages.pageSize, pages.offset).all<{ resume_snapshot: string | null }>();
-  return { applications: rows.results.map(row => ({ ...row, resume_snapshot: readApplicationResume(row.resume_snapshot) })), pagination: pages };
+  return { applications: rows.results.map(row => ({ ...row, resume_snapshot: readApplicationResume(row.resume_snapshot) })), pagination: pages, now: new Date().toISOString() };
 }
 
 /** Track a job: snapshot it into applications (idempotent by canonical URL / job key). */

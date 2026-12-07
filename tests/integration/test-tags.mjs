@@ -1,9 +1,10 @@
+import { baseUrl } from '../support/base-url.mjs';
 // Technology tag filters on the jobs page: chips on cards add a filter (AND), the URL keeps
 // it across reloads, and the list matches the API. Read-only: no test data is written.
 import assert from "node:assert/strict";
 import { startBrowser } from "../support/cdp-browser.mjs";
 
-const base = process.argv[2] || "http://127.0.0.1:4173";
+const base = baseUrl;
 const api = async path => (await fetch(base + path)).json();
 const facets = (await api("/api/jobs/tags")).tags;
 if (facets.length < 2) { console.log(JSON.stringify({ skipped: "fewer than two tagged jobs in this database" })); process.exit(0); }
@@ -29,7 +30,7 @@ try {
     for (let i = 0; i < 150; i++) { try { if (await evaluate(expression)) return; } catch { /* page navigating */ } await new Promise(r => setTimeout(r, 100)); }
     throw Error("Timed out: " + label + " · computed: " + await evaluate(totalShown).catch(e => e.message));
   };
-  const totalShown = `Number((document.querySelector("main section.min-w-0 p")?.textContent.match(/[0-9]+/) ?? [])[0])`;
+  const totalShown = `Number((document.querySelector('section[aria-label="职位列表"]')?.textContent.match(/共 ([0-9]+) 个职位/) ?? [])[1])`;
 
   // A chip on a job card adds the tag filter and updates the URL.
   await page("Page.navigate", { url: base + "/" });

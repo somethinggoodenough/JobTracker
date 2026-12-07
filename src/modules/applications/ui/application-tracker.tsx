@@ -7,7 +7,9 @@ import { applicationStatuses, type ApplicationEvent, type ApplicationRecord, typ
 import { ClassificationTags, JobAnalysisPanel } from "@/modules/screening/ui/job-classification";
 import ApplicationResumePicker, { type ResumeSelection } from "./application-resume-picker";
 import ApplicationAnalyticsPanel from "./analytics-panel";
+import { useApi } from "@/shared/ui/use-api";
 import { FollowUpPanel } from "./follow-up-panel";
+import { ApplicationBoard } from "./application-board";
 import { useLanguage } from "@/shared/i18n/language-provider";
 import type { Locale, Translate } from "@/shared/i18n/translate";
 
@@ -29,44 +31,34 @@ function toTimestamp(value: string, previous: string | null) {
 
 export function ApplicationTracker({ refreshKey, onOpen, onFollowUpsChanged }: { refreshKey: number; onOpen: (id: number) => void; onFollowUpsChanged?: () => void }) {
   const { t } = useLanguage();
-  const [view, setView] = useState<"records" | "analytics">("records");
+  const [view, setView] = useState<"board" | "records" | "analytics">("board");
   return <section>
     <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{t("申请职位状态")}</h1>
     <FollowUpPanel refreshKey={refreshKey} onOpen={onOpen} onChanged={onFollowUpsChanged} />
     <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t("申请页面视图")}>
-      <button type="button" aria-pressed={view === "records"} className={view === "records" ? "sync-button" : "icon-button"} onClick={() => setView("records")}>{t("申请记录")}</button>
+      <button type="button" aria-pressed={view === "board"} className={view === "board" ? "sync-button" : "icon-button"} onClick={() => setView("board")}>{t("看板")}</button>
+      <button type="button" aria-pressed={view === "records"} className={view === "records" ? "sync-button" : "icon-button"} onClick={() => setView("records")}>{t("列表")}</button>
       <button type="button" aria-pressed={view === "analytics"} className={view === "analytics" ? "sync-button" : "icon-button"} onClick={() => setView("analytics")}>{t("数据分析")}</button>
     </div>
-    {view === "analytics" ? <ApplicationAnalyticsPanel refreshKey={refreshKey} onOpen={onOpen} /> :
-      <ApplicationList refreshKey={refreshKey} onOpen={onOpen} />}
+    {view === "analytics" ? <ApplicationAnalyticsPanel refreshKey={refreshKey} onOpen={onOpen} />
+      : view === "board" ? <ApplicationBoard refreshKey={refreshKey} onOpen={onOpen} onChanged={() => onFollowUpsChanged?.()} />
+      : <ApplicationList refreshKey={refreshKey} onOpen={onOpen} />}
   </section>;
 }
 
 function ApplicationList({ refreshKey, onOpen }: { refreshKey: number; onOpen: (id: number) => void }) {
   const { locale, t } = useLanguage();
-  const [records, setRecords] = useState<Omit<ApplicationRecord, "description">[]>([]);
   const [query, setQuery] = useState(""), [search, setSearch] = useState("");
-  const [status, setStatus] = useState(""), [page, setPage] = useState(1), [jump, setJump] = useState("1");
-  const [pages, setPages] = useState<Pages>({ page: 1, pageSize: 50, total: 0, totalPages: 1 });
-  const [loading, setLoading] = useState(true), [error, setError] = useState("");
+  const [status, setStatus] = useState(""), [page, setPage] = useState(1);
   useEffect(() => { const timer = setTimeout(() => { setSearch(query); setPage(1); }, 300); return () => clearTimeout(timer); }, [query]);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    const params = new URLSearchParams({ q: search, status, page: String(page) });
-    (async () => {
-      try {
-        const response = await fetch(`/api/applications?${params}`, { signal: controller.signal });
-        const data = await response.json() as { applications: Omit<ApplicationRecord, "description">[]; pagination: Pages; error?: string };
-        if (!response.ok) throw new Error(data.error || "申请记录读取失败");
-        if (controller.signal.aborted) return;
-        setRecords(data.applications); setPages(data.pagination); setJump(String(data.pagination.page));
-        if (data.pagination.page !== page) setPage(data.pagination.page);
-      } catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "读取失败"); }
-      finally { if (!controller.signal.aborted) setLoading(false); }
-    })();
-    return () => controller.abort();
-  }, [search, status, page, refreshKey]);
+  const params = new URLSearchParams({ q: search, status, page: String(page) });
+  const { data, error, loading } = useApi<{ applications: Omit<ApplicationRecord, "description">[]; pagination: Pages }>(`/api/applications?${params}`, refreshKey);
+  const records = data?.applications ?? [];
+  const pages: Pages = data?.pagination ?? { page: 1, pageSize: 50, total: 0, totalPages: 1 };
+  // The typed page number belongs to the page it was typed on.
+  const [jumpDraft, setJumpDraft] = useState({ page: pages.page, value: String(pages.page) });
+  const jump = jumpDraft.page === pages.page ? jumpDraft.value : String(pages.page);
+  const setJump = (value: string) => setJumpDraft({ page: pages.page, value });
 
   return <>
     <p className="mt-4 max-w-2xl text-sm leading-6 text-radar-muted">{t("在全部职位中点击「＋」加入这里，记录简历、邮箱和申请进度。每条记录保留职位与 JD 快照，超过 7 天也会继续保存。")}</p>

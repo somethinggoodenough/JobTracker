@@ -1,9 +1,10 @@
+import { baseUrl } from '../support/base-url.mjs';
 // Pausing a source through the API: it is skipped by the next sync and can be resumed.
 // Uses a throwaway local source; nothing is crawled from the internet.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 
-const base = process.argv[2] || "http://127.0.0.1:4173";
+const base = baseUrl;
 const call = async (path, init) => {
   const response = await fetch(base + path, { ...init, headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(120_000) });
   return { status: response.status, data: await response.json() };

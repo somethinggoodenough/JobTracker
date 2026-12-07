@@ -8,8 +8,9 @@ export async function listJobs(db: D1Database, url: URL) {
     .bind(...query.bindings).first<{ total: number }>();
   const pages = pagination(count?.total ?? 0, query.page);
   const jobs = await db.prepare(`SELECT j.*, s.name AS source_name, s.adapter AS source_adapter,
-    (SELECT a.id FROM applications a WHERE a.canonical_url=j.canonical_url OR a.job_key=j.dedupe_key LIMIT 1) AS application_id
-    FROM jobs j JOIN sources s ON s.id = j.source_id WHERE ${query.where}
+    (SELECT a.id FROM applications a WHERE a.canonical_url=j.canonical_url OR a.job_key=j.dedupe_key LIMIT 1) AS application_id,
+    m.seen_at, m.hidden_at, m.hidden_reason
+    FROM jobs j JOIN sources s ON s.id = j.source_id LEFT JOIN job_marks m ON m.job_key = j.dedupe_key WHERE ${query.where}
     ORDER BY j.posted_at DESC, j.id DESC LIMIT ?${query.bindings.length+1} OFFSET ?${query.bindings.length+2}`)
     .bind(...query.bindings, pages.pageSize, pages.offset).all();
   const stats = await db.prepare(`SELECT COUNT(*) AS total, COUNT(DISTINCT company) AS companies,

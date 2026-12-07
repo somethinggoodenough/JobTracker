@@ -9,7 +9,7 @@ const base = (process.argv[2] || "http://127.0.0.1:4173").replace(/\/$/, "");
 const update = process.argv.includes("--update");
 const baselineFile = new URL("./baseline.json", import.meta.url);
 
-const pages = ["/", "/applications", "/resumes", "/sources", "/runs"];
+const pages = ["/", "/applications", "/resumes", "/settings/sources", "/settings/screening", "/settings/runs"];
 const apis = [
   "/api/health",
   "/api/jobs?page=1",

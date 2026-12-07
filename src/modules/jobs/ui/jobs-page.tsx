@@ -1,28 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Building2, Check, Clock3, Database, Globe2, Layers3, MapPin, Search, Sparkles, Zap } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Database, Globe2, Keyboard, Layers3, MapPin, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useLanguage } from "@/shared/i18n/language-provider";
 import { relativeTime } from "@/shared/i18n/relative-time";
 import { PaginationControls, type Pages } from "@/shared/ui/pagination-controls";
-import { TagFilter, tagParam, type TagFacet } from "@/shared/ui/tag-filter";
-import { readSearchParam, writeSearchParam } from "@/shared/ui/url-state";
-import { parseTagFilter, type TechTag } from "@/shared/lib/tech-tags";
+import { TagFilter, type TagFacet } from "@/shared/ui/tag-filter";
+import { Drawer } from "@/shared/ui/drawer";
+import { useApi, sendJson } from "@/shared/ui/use-api";
+import { useMediaQuery } from "@/shared/ui/use-media-query";
+import type { TechTag } from "@/shared/lib/tech-tags";
 import { careerLevels, jobCategories } from "@/modules/screening/domain/classification";
-import AiFilterPanel from "@/modules/screening/ui/ai-filter-panel";
+import type { HiddenReason } from "@/modules/jobs/domain/marks";
 import DailyFortuneCard from "./daily-fortune-card";
-import { EmptyState, LoadingCards, Metric } from "./jobs-page-parts";
+import { EmptyState, LoadingCards } from "./jobs-page-parts";
 import { JobCard } from "./job-card";
-import { JobDetail } from "./job-detail";
+import { JobDetailContent } from "./job-detail";
+import { activeFilterCount, defaultFilters, filtersToApi, filtersToParams, type JobFilters } from "./filters";
 import type { Job, Run, Stats } from "./types";
 
 export type JobsPageProps = {
-  /** Number of configured sources (status card, empty state). */
+  /** Filters parsed from the URL on the server, so the first render already matches. */
+  initialFilters: JobFilters;
+  initialJobId: number | null;
   sourceCount: number;
   /** Changes when shared data changed (sync finished, sources edited); triggers a reload. */
   dataVersion: number;
-  isSyncing: boolean;
-  onReview: () => void;
   onSync: () => void;
   onAddSource: () => void;
   notify: (message: string) => void;
@@ -30,145 +33,204 @@ export type JobsPageProps = {
   onApplicationAdded: () => void;
 };
 
-/** All jobs: filters, stats, paginated list, job detail and "track application". */
-export function JobsPage({ sourceCount, dataVersion, isSyncing, onReview, onSync, onAddSource, notify, openApplication, onApplicationAdded }: JobsPageProps) {
+type JobsResponse = { jobs: Job[]; stats: Stats; latestRun: Run; pagination: Pages & { offset: number }; today: { start: string; end: string } };
+const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+/** Discover: filters | job list | job detail. */
+export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersion, onSync, onAddSource, notify, openApplication, onApplicationAdded }: JobsPageProps) {
   const { t } = useLanguage();
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [stats, setStats] = useState<Stats>({ total: 0, companies: 0, new_today: 0 });
-  const [latestRun, setLatestRun] = useState<Run>(null);
-  const [query, setQuery] = useState("");
-  const [location, setLocation] = useState("");
-  const [mode, setMode] = useState("");
-  const [category, setCategory] = useState(""), [level, setLevel] = useState("");
-  const [companyCountry, setCompanyCountry] = useState("");
-  const [includeBaseline, setIncludeBaseline] = useState(false);
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState<Pages>({ page: 1, pageSize: 50, total: 0, totalPages: 1 });
-  const [searchFilters, setSearchFilters] = useState({ query: "", location: "" });
-  const loadId = useRef(0);
-  const [selected, setSelected] = useState<Job | null>(null);
-  const [addingJobs, setAddingJobs] = useState<Set<number>>(new Set());
-  const addingJobsRef = useRef(new Set<number>());
-  const [loading, setLoading] = useState(true);
-  const [tags, setTags] = useState<TechTag[]>([]);
-  const [tagFacets, setTagFacets] = useState<TagFacet[]>([]);
-  // Restore a tag filter from the address bar (after hydration, so server and client agree).
-  useEffect(() => {
-    const keys = parseTagFilter(readSearchParam("tags"));
-    if (keys.length) setTags(keys.map(key => ({ key, label: key })));
-  }, []);
-  function changeTags(next: TechTag[]) {
-    setTags(next); setPage(1);
-    writeSearchParam("tags", tagParam(next));
-  }
-  const addTag = (tag: TechTag) => { if (!tags.some(item => item.key === tag.key)) changeTags([...tags, tag]); };
+  const wide = useMediaQuery("(min-width: 1280px)");
+  const [filters, setFilters] = useState(initialFilters);
+  const [draft, setDraft] = useState({ q: initialFilters.q, location: initialFilters.location });
+  const [selectedId, setSelectedId] = useState<number | null>(initialJobId);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [overrides, setOverrides] = useState<Record<number, Partial<Job>>>({});
+  const [adding, setAdding] = useState<Set<number>>(new Set());
+  const [tagLabels, setTagLabels] = useState<Record<string, string>>({});
+  const searchInput = useRef<HTMLInputElement>(null);
 
+  const api = filtersToApi(filters).toString();
+  const version = dataVersion * 1000 + reload;
+  const { data, error, loading } = useApi<JobsResponse>(`/api/jobs?${api}`, version);
+  const facets = useApi<{ tags: TagFacet[] }>(`/api/jobs/tags?${api}`, version).data?.tags ?? [];
+  useEffect(() => { if (error) notify(error); }, [error, notify]);
+
+  // Keep the address bar in step (shareable, survives reload).
   useEffect(() => {
-    const timer = setTimeout(() => setSearchFilters({ query, location }), 300);
+    const params = filtersToParams(filters);
+    if (selectedId) params.set("job", String(selectedId));
+    const query = params.toString();
+    // Only touch history when the URL really changes: the client router reacts to replaceState.
+    if (query === window.location.search.slice(1)) return;
+    window.history.replaceState(window.history.state, "", query ? `?${query}` : window.location.pathname);
+  }, [filters, selectedId]);
+
+  // Debounce the two free-text inputs.
+  useEffect(() => {
+    const timer = setTimeout(() => setFilters(previous => previous.q === draft.q && previous.location === draft.location ? previous
+      : { ...previous, q: draft.q, location: draft.location, page: 1 }), 300);
     return () => clearTimeout(timer);
-  }, [query, location]);
+  }, [draft]);
 
-  const load = useCallback(async () => {
-    const requestId = ++loadId.current;
-    const params = new URLSearchParams({ page: String(page), q: searchFilters.query, location: searchFilters.location,
-      type: mode, period: "all", category, level, companyCountry });
-    if (includeBaseline) params.set("freshness", "published,new,uncertain,baseline");
-    if (tags.length) params.set("tags", tagParam(tags));
-    const [jobResponse, facetResponse] = await Promise.all([fetch(`/api/jobs?${params}`), fetch(`/api/jobs/tags?${params}`)]);
-    const facetData = await facetResponse.json().catch(() => ({})) as { tags?: TagFacet[] };
-    const jobData = await jobResponse.json() as { jobs?: Job[]; stats?: Stats; latestRun?: Run; pagination?: Pages; error?: string };
-    if (requestId !== loadId.current) return;
-    if (!jobResponse.ok) throw new Error(jobData.error || "职位读取失败");
-    setJobs(jobData.jobs ?? []); setStats(jobData.stats ?? { total: 0, companies: 0, new_today: 0 }); setLatestRun(jobData.latestRun ?? null);
-    if (jobData.pagination) { setPages(jobData.pagination); if (jobData.pagination.page !== page) setPage(jobData.pagination.page); }
-    const facets = facetData.tags ?? [];
-    setTagFacets(facets);
-    setLoading(false);
-  }, [page, searchFilters, mode, category, level, companyCountry, includeBaseline, tags]);
-  // Show proper labels for tags restored from the URL once facets are known.
-  const shownTags = tags.map(tag => tagFacets.find(item => item.key === tag.key) ?? tag);
-  const latestLoad = useRef(load);
-  latestLoad.current = load;
+  const jobs = useMemo(() => (data?.jobs ?? [])
+    .map(job => ({ ...job, ...overrides[job.id] }))
+    .filter(job => filters.hidden !== "exclude" || !job.hidden_at), [data, overrides, filters.hidden]);
+  const selected = jobs.find(job => job.id === selectedId) ?? null;
+  const now = data ? Date.parse(data.today.start) + 1 : undefined;
+  const pages = data?.pagination ?? { page: filters.page, pageSize: 50, total: 0, totalPages: 1 };
 
-  // Filters changed: show the loading state and reload.
-  useEffect(() => { setLoading(true); load().catch((e) => { notify(e.message); setLoading(false); }); }, [load, notify]);
-  // Shared data changed (sync progress, source edits): reload in place.
-  const firstVersion = useRef(dataVersion);
-  useEffect(() => {
-    if (dataVersion === firstVersion.current) return;
-    latestLoad.current().catch((e) => notify(e.message));
-  }, [dataVersion, notify]);
+  const update = (change: Partial<JobFilters>) => setFilters(previous => ({ ...previous, page: 1, ...change }));
+  const selectedTags: TechTag[] = filters.tags.map(key => ({ key, label: tagLabels[key] ?? facets.find(tag => tag.key === key)?.label ?? key }));
+  const changeTags = (tags: TechTag[]) => {
+    setTagLabels(previous => ({ ...previous, ...Object.fromEntries(tags.map(tag => [tag.key, tag.label])) }));
+    update({ tags: tags.map(tag => tag.key) });
+  };
+  const addTag = (tag: TechTag) => { if (!filters.tags.includes(tag.key)) changeTags([...selectedTags, tag]); };
 
-  const filtered = jobs;
+  const mark = useCallback(async (job: Job, change: { seen?: boolean; hidden?: boolean; reason?: HiddenReason | null }) => {
+    const optimistic: Partial<Job> = {
+      ...(change.seen ? { seen_at: job.seen_at ?? new Date().toISOString() } : {}),
+      ...(change.hidden === undefined ? {} : { hidden_at: change.hidden ? new Date().toISOString() : null, hidden_reason: change.reason ?? null }),
+    };
+    setOverrides(previous => ({ ...previous, [job.id]: { ...previous[job.id], ...optimistic } }));
+    try { await sendJson(`/api/jobs/${job.id}/mark`, "PUT", change); }
+    catch (failure) {
+      setOverrides(previous => ({ ...previous, [job.id]: { ...previous[job.id], seen_at: job.seen_at, hidden_at: job.hidden_at, hidden_reason: job.hidden_reason } }));
+      notify(failure instanceof Error ? failure.message : "更新职位状态失败");
+    }
+  }, [notify]);
+
+  const select = useCallback((job: Job, openDrawer = true) => {
+    setSelectedId(job.id);
+    if (openDrawer && !wide) setDrawerOpen(true);
+    if (!job.seen_at) void mark(job, { seen: true });
+  }, [wide, mark]);
+
+  async function hide(job: Job, reason: HiddenReason | null) {
+    const index = jobs.findIndex(item => item.id === job.id);
+    await mark(job, { hidden: true, reason });
+    if (filters.hidden === "exclude") {
+      const next = jobs[index + 1] ?? jobs[index - 1];
+      setSelectedId(next && next.id !== job.id ? next.id : null);
+      setDrawerOpen(false);
+      setReload(n => n + 1); // refill the page
+    }
+  }
 
   async function addApplication(job: Job) {
     if (job.application_id) { openApplication(job.application_id); return; }
-    if (addingJobsRef.current.has(job.id)) return;
-    addingJobsRef.current.add(job.id); setAddingJobs(new Set(addingJobsRef.current));
+    if (adding.has(job.id)) return;
+    setAdding(previous => new Set(previous).add(job.id));
     try {
-      const response = await fetch("/api/applications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: job.id }) });
-      const data = await response.json() as { application: { id: number }; created: boolean; error?: string };
-      if (!response.ok) throw new Error(data.error || "添加失败");
-      setJobs(previous => previous.map(item => item.id === job.id ? { ...item, application_id: data.application.id } : item));
-      openApplication(data.application.id); onApplicationAdded();
-      notify(data.created ? "已加入申请职位状态，可继续填写申请资料" : "该职位已在申请记录中");
-    } catch (error) { notify(error instanceof Error ? error.message : "添加失败"); }
-    finally { addingJobsRef.current.delete(job.id); setAddingJobs(new Set(addingJobsRef.current)); }
+      const result = await sendJson<{ application: { id: number }; created: boolean }>("/api/applications", "POST", { jobId: job.id });
+      setOverrides(previous => ({ ...previous, [job.id]: { ...previous[job.id], application_id: result.application.id } }));
+      openApplication(result.application.id); onApplicationAdded();
+      notify(result.created ? "已加入申请职位状态，可继续填写申请资料" : "该职位已在申请记录中");
+    } catch (failure) { notify(failure instanceof Error ? failure.message : "添加失败"); }
+    finally { setAdding(previous => { const next = new Set(previous); next.delete(job.id); return next; }); }
   }
 
-  return <>
-      <section className="mb-8 grid gap-5 xl:grid-cols-[1fr_410px]">
-        <div>
-          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em] text-radar-muted"><span className="size-2 rounded-full bg-radar-accent shadow-[0_0_0_5px_var(--color-radar-hover)]" />{t("每小时自动更新")}</div>
-          <h1 className="max-w-3xl text-[clamp(2rem,4vw,4rem)] font-semibold leading-[1.08] tracking-[-.05em]">{t("所有机会，一页页发现。")}</h1>
-          <p className="mt-5 max-w-xl text-sm leading-6 text-radar-muted">{t("有日期的职位按纽约当天抓取。无日期职位通过列表 ID 判定是否新出现。点击职位查看 JD，点击「＋」跟踪申请。")}</p>
-        </div>
-        <div className="status-card">
-          <div className="flex items-start justify-between"><div><p className="eyebrow">{t("系统状态")}</p><h2 className="mt-1 text-xl font-semibold">{t("雷达正常运行")}</h2></div><div className="grid size-12 place-items-center rounded-full bg-radar-hover text-radar-strong"><Zap size={20} fill="currentColor" /></div></div>
-          <div className="mt-8 grid grid-cols-2 gap-3 text-sm"><div className="status-cell"><Clock3 size={15} /><span>{t("上次同步")}</span><strong>{relativeTime(t, latestRun?.started_at)}</strong></div><div className="status-cell"><Globe2 size={15} /><span>{t("监控来源")}</span><strong>{t("{0} 个", sourceCount)}</strong></div></div>
-          <div className="mt-4 flex items-center gap-2 text-xs text-radar-subtle"><Check size={14} className="text-radar-accent" />{t("重复职位自动合并 · 满 7 天自动删除")}</div>
-        </div>
-      </section>
+  // Keyboard: j/k move, Enter open, a track, x hide, / search.
+  const latest = useRef({ jobs, selected, select, hide, addApplication });
+  useEffect(() => { latest.current = { jobs, selected, select, hide, addApplication }; });
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+      const { jobs, selected, select, hide, addApplication } = latest.current;
+      const index = selected ? jobs.findIndex(job => job.id === selected.id) : -1;
+      const move = (to: number) => {
+        const job = jobs[Math.max(0, Math.min(jobs.length - 1, to))];
+        if (!job) return;
+        select(job, false);
+        document.querySelector(`[data-job-id="${job.id}"]`)?.scrollIntoView({ block: "nearest" });
+      };
+      if (event.key === "j") { event.preventDefault(); move(index + 1); }
+      else if (event.key === "k") { event.preventDefault(); move(index - 1); }
+      else if (event.key === "Enter" && selected) { event.preventDefault(); select(selected); }
+      else if (event.key === "a" && selected) { event.preventDefault(); void addApplication(selected); }
+      else if (event.key === "x" && selected && !selected.hidden_at) { event.preventDefault(); void hide(selected, null); }
+      else if (event.key === "/") { event.preventDefault(); searchInput.current?.focus(); }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
-      <AiFilterPanel active={!!isSyncing} onReview={onReview} />
-      <section className="mb-6 grid grid-cols-3 overflow-hidden rounded-2xl border border-radar-line bg-white/70">
-        <Metric icon={<Layers3 />} value={stats.total ?? 0} label={t("当前职位")} />
-        <Metric icon={<Sparkles />} value={stats.new_today ?? 0} label={t("今日新增 · 纽约时间")} />
-        <Metric icon={<Building2 />} value={stats.companies ?? 0} label={t("活跃公司")} />
-      </section>
+  const chips: { label: string; clear: () => void }[] = [
+    ...(filters.q ? [{ label: t("关键词：{0}", filters.q), clear: () => { setDraft(d => ({ ...d, q: "" })); update({ q: "" }); } }] : []),
+    ...(filters.location ? [{ label: t("地点：{0}", filters.location), clear: () => { setDraft(d => ({ ...d, location: "" })); update({ location: "" }); } }] : []),
+    ...(filters.type ? [{ label: t(filters.type === "Remote" ? "远程" : filters.type === "Full-time" ? "全职" : "兼职"), clear: () => update({ type: "" }) }] : []),
+    ...(filters.companyCountry ? [{ label: filters.companyCountry === "CN" ? t("中国公司") : t("美国公司"), clear: () => update({ companyCountry: "" }) }] : []),
+    ...(filters.category ? [{ label: jobCategories[filters.category as keyof typeof jobCategories] ?? filters.category, clear: () => update({ category: "" }) }] : []),
+    ...(filters.level ? [{ label: t(careerLevels[filters.level as keyof typeof careerLevels] ?? filters.level), clear: () => update({ level: "" }) }] : []),
+    ...(filters.baseline ? [{ label: t("包含存量"), clear: () => update({ baseline: false }) }] : []),
+    ...(filters.unseen ? [{ label: t("只看未读"), clear: () => update({ unseen: false }) }] : []),
+    ...(filters.hidden !== "exclude" ? [{ label: filters.hidden === "only" ? t("只看已隐藏") : t("包含已隐藏"), clear: () => update({ hidden: "exclude" }) }] : []),
+  ];
+  const clearAll = () => { setDraft({ q: "", location: "" }); setFilters(defaultFilters); };
 
-      <section className="mb-5 rounded-2xl border border-radar-line bg-white p-3 shadow-[0_8px_30px_rgba(27,64,102,.04)]">
-        <div className="grid gap-2 md:grid-cols-[1fr_260px_190px]">
-          <label className="filter-field"><Search size={17} /><input aria-label={t("搜索职位")} value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder={t("搜索所有页的公司、职位或技能…")} /></label>
-          <label className="filter-field"><MapPin size={17} /><input value={location} onChange={(e) => { setLocation(e.target.value); setPage(1); }} placeholder={t("地点，例如 New York")} /></label>
-          <label className="filter-field"><Database size={17} /><select aria-label={t("工作方式")} value={mode} onChange={(e) => { setMode(e.target.value); setPage(1); }}><option value="">{t("全部方式")}</option><option value="Remote">{t("远程")}</option><option value="Full-time">{t("全职")}</option><option value="Part-time">{t("兼职")}</option></select></label>
-        </div>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-          <label className="filter-field"><Globe2 size={17} /><select aria-label={t("公司所属国家")} value={companyCountry}
-            onChange={e => { setCompanyCountry(e.target.value); setPage(1); }}>
-            <option value="">{t("全部公司")}</option><option value="CN">{t("中国公司")}</option><option value="US">{t("美国公司")}</option>
-          </select></label>
-          <label className="filter-field"><Layers3 size={17} /><select aria-label={t("岗位分类")} value={category} onChange={e => { setCategory(e.target.value); setPage(1); }}><option value="">{t("全部岗位分类")}</option>{Object.entries(jobCategories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-          <label className="filter-field"><Sparkles size={17} /><select aria-label={t("职业级别")} value={level} onChange={e => { setLevel(e.target.value); setPage(1); }}><option value="">{t("全部初级类别")}</option>{Object.entries(careerLevels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
-        </div>
-        <label className="mt-3 flex items-center gap-2 px-1 text-sm text-radar-muted">
-          <input type="checkbox" role="switch" checked={includeBaseline} onChange={event => { setIncludeBaseline(event.target.checked); setPage(1); }} />{t("包含存量")}
-        </label>
-        <div className="mt-3 px-1"><TagFilter selected={shownTags} facets={tagFacets} onChange={changeTags} /></div>
-      </section>
+  const filterPanel = <div className="space-y-3">
+    <label className="filter-field"><Search size={16} /><input ref={searchInput} aria-label={t("搜索职位")} value={draft.q} onChange={event => setDraft(d => ({ ...d, q: event.target.value }))} placeholder={t("公司、职位或技能…（/）")} /></label>
+    <label className="filter-field"><MapPin size={16} /><input aria-label={t("地点")} value={draft.location} onChange={event => setDraft(d => ({ ...d, location: event.target.value }))} placeholder={t("地点，例如 New York")} /></label>
+    <label className="filter-field"><Layers3 size={16} /><select aria-label={t("岗位分类")} value={filters.category} onChange={event => update({ category: event.target.value })}><option value="">{t("全部岗位分类")}</option>{Object.entries(jobCategories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+    <label className="filter-field"><Sparkles size={16} /><select aria-label={t("职业级别")} value={filters.level} onChange={event => update({ level: event.target.value })}><option value="">{t("全部级别")}</option>{Object.entries(careerLevels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
+    <label className="filter-field"><Globe2 size={16} /><select aria-label={t("公司所属国家")} value={filters.companyCountry} onChange={event => update({ companyCountry: event.target.value })}><option value="">{t("全部公司")}</option><option value="CN">{t("中国公司")}</option><option value="US">{t("美国公司")}</option></select></label>
+    <label className="filter-field"><Database size={16} /><select aria-label={t("工作方式")} value={filters.type} onChange={event => update({ type: event.target.value })}><option value="">{t("全部方式")}</option><option value="Remote">{t("远程")}</option><option value="Full-time">{t("全职")}</option><option value="Part-time">{t("兼职")}</option></select></label>
+    <TagFilter selected={selectedTags} facets={facets} onChange={changeTags} />
+    <div className="space-y-2 pt-1 text-sm text-radar-muted">
+      <label className="flex items-center gap-2"><input type="checkbox" role="switch" checked={filters.unseen} onChange={event => update({ unseen: event.target.checked })} />{t("只看未读")}</label>
+      <label className="flex items-center gap-2"><input type="checkbox" role="switch" checked={filters.baseline} onChange={event => update({ baseline: event.target.checked })} />{t("包含存量")}</label>
+      <label className="flex items-center gap-2">{t("已隐藏的职位")}
+        <select aria-label={t("已隐藏的职位")} value={filters.hidden} onChange={event => update({ hidden: event.target.value as JobFilters["hidden"] })} className="source-input !py-1 text-xs">
+          <option value="exclude">{t("不显示")}</option><option value="include">{t("一起显示")}</option><option value="only">{t("只看已隐藏")}</option>
+        </select></label>
+    </div>
+  </div>;
 
-      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
-        <aside className="space-y-4 xl:col-start-2 xl:row-start-1">
-          <DailyFortuneCard />
-          <div className="hidden rounded-2xl border border-radar-line bg-radar-tint p-6 xl:block"><p className="eyebrow">{t("数据保留")}</p><p className="mt-3 text-3xl font-semibold tracking-[-.04em]">7 × 24h</p><p className="mt-2 text-sm leading-6 text-radar-muted">{t("有日期按发布日期保留，无日期按首次发现时间保留。只有确认新出现的无日期职位计入今日新增。")}</p></div>
-        </aside>
-        <section className="min-w-0 xl:col-start-1 xl:row-start-1">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-radar-subtle">{t("共 {0} 个职位 · 第 {1} / {2} 页", pages.total, pages.page, pages.totalPages)}</p><p className="text-xs text-radar-subtle">{t("每页 50 条 · 按发布时间排序")}</p></div>
-          <PaginationControls pages={pages} disabled={loading} onChange={setPage} />
-          {loading ? <LoadingCards /> : filtered.length ? <div className="space-y-3">{filtered.map((job) => <JobCard key={job.id} job={job} activeTags={tags} onTag={addTag} adding={addingJobs.has(job.id)} onAdd={() => addApplication(job)} onClick={() => setSelected(job)} />)}</div> : <EmptyState hasSources={sourceCount > 0} onAdd={onAddSource} onSync={onSync} />}
-          <PaginationControls pages={pages} disabled={loading} onChange={setPage} />
-        </section>
+  const detail = selected && <JobDetailContent key={selected.id} job={selected} now={now} actions={{
+    onAdd: () => void addApplication(selected), adding: adding.has(selected.id),
+    onHide: reason => void hide(selected, reason), onUnhide: () => void mark(selected, { hidden: false }),
+  }} />;
+
+  return <div className="grid gap-6 xl:grid-cols-[250px_minmax(0,1fr)_minmax(380px,460px)] lg:grid-cols-[250px_minmax(0,1fr)]">
+    <aside className="hidden lg:block">
+      <div className="sticky top-24 space-y-5">
+        <div className="flex items-center justify-between"><h2 className="font-semibold">{t("筛选")}</h2>{activeFilterCount(filters) > 0 && <button type="button" onClick={clearAll} className="text-xs text-radar-accent-ink hover:underline">{t("清除全部")}</button>}</div>
+        {filterPanel}
+        <DailyFortuneCard />
       </div>
-      {selected && <JobDetail job={selected} onClose={() => setSelected(null)} />}
-  </>;
+    </aside>
+
+    <section className="min-w-0" aria-label={t("职位列表")}>
+      <h1 className="mb-2 text-2xl font-semibold tracking-tight">{t("发现职位")}</h1>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-radar-muted">{data && t("今日新增 {0} · 当前职位 {1} · 活跃公司 {2} · 上次同步 {3}", data.stats.new_today ?? 0, data.stats.total ?? 0, data.stats.companies ?? 0, relativeTime(t, data.latestRun?.started_at))}</p>
+        <div className="lg:hidden"><button type="button" onClick={() => setShowFilters(true)} className="icon-button flex items-center gap-1.5"><SlidersHorizontal size={15} />{t("筛选")}{activeFilterCount(filters) > 0 && ` (${activeFilterCount(filters)})`}</button></div>
+      </div>
+      {(chips.length > 0 || filters.tags.length > 0) && <div className="mb-3 flex flex-wrap items-center gap-2">
+        {chips.map(chip => <span key={chip.label} className="tag">{chip.label}<button type="button" onClick={chip.clear} aria-label={t("移除筛选 {0}", chip.label)} className="ml-1"><X size={12} /></button></span>)}
+        {selectedTags.map(tag => <span key={tag.key} className="tag !border-radar-blue !bg-radar-hover !text-radar-strong">{tag.label}<button type="button" onClick={() => changeTags(selectedTags.filter(item => item.key !== tag.key))} aria-label={t("移除技术栈筛选 {0}", tag.label)} className="ml-1"><X size={12} /></button></span>)}
+        <button type="button" onClick={clearAll} className="text-xs text-radar-accent-ink hover:underline">{t("清除全部")}</button>
+      </div>}
+      <p className="mb-2 text-xs text-radar-subtle">{t("共 {0} 个职位 · 第 {1} / {2} 页", pages.total, pages.page, pages.totalPages)}<span className="hidden items-center gap-1 lg:inline-flex"> · <Keyboard size={12} />{t("j/k 移动 · Enter 打开 · a 加入申请 · x 隐藏")}</span></p>
+      {!data && loading ? <LoadingCards /> : jobs.length ? <div className={`space-y-3 ${loading ? "opacity-60" : ""}`}>
+        {jobs.map(job => <JobCard key={job.id} job={job} now={now} selected={job.id === selectedId} activeTags={selectedTags} onTag={addTag}
+          adding={adding.has(job.id)} onAdd={() => void addApplication(job)} onClick={() => select(job)} onHide={() => void hide(job, null)} />)}
+      </div> : <EmptyState hasSources={sourceCount > 0} onAdd={onAddSource} onSync={onSync} />}
+      <PaginationControls pages={pages} disabled={loading} onChange={page => setFilters(previous => ({ ...previous, page }))} />
+    </section>
+
+    <aside className="hidden xl:block" aria-label={t("职位详情")}>
+      <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-radar-line bg-white p-6">
+        {detail || <p className="py-16 text-center text-sm text-radar-subtle">{t("选择一个职位查看详情")}</p>}
+      </div>
+    </aside>
+
+    {!wide && <Drawer open={drawerOpen && !!selected} onClose={() => setDrawerOpen(false)} title={selected?.title ?? t("职位详情")}>{detail}</Drawer>}
+    <Drawer open={showFilters} onClose={() => setShowFilters(false)} title={t("筛选")} width="max-w-sm">
+      {filterPanel}
+      {activeFilterCount(filters) > 0 && <button type="button" onClick={clearAll} className="mt-4 text-sm text-radar-accent-ink hover:underline">{t("清除全部")}</button>}
+    </Drawer>
+  </div>;
 }

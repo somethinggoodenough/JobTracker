@@ -9,5 +9,6 @@ export function writeSearchParam(name: string, value: string) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
   if (value) url.searchParams.set(name, value); else url.searchParams.delete(name);
+  if (url.href === window.location.href) return; // the client router reacts to replaceState
   window.history.replaceState(window.history.state, "", url);
 }

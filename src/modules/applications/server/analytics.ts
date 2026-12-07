@@ -128,3 +128,21 @@ export async function applicationAnalytics(db: D1Database, now = new Date()): Pr
     .filter(item => item !== null);
   return { generatedAt: now.toISOString(), ghostDays: GHOST_DAYS, tracked: results.length, items };
 }
+
+const RESPONDED = new Set<AnalyticsOutcome>(["screening", "interview", "offer", "rejected"]);
+export type ResumeUsage = { resumeId: number; applied: number; responded: number; matured: number; lastAppliedAt: string };
+
+/** Per library resume: submitted applications and replies, using the same outcomes as the analytics page. */
+export async function resumeUsage(db: D1Database, now = new Date()): Promise<ResumeUsage[]> {
+  const usage = new Map<number, ResumeUsage>();
+  for (const item of (await applicationAnalytics(db, now)).items) {
+    if (!item.resume) continue;
+    const entry = usage.get(item.resume.id) ?? { resumeId: item.resume.id, applied: 0, responded: 0, matured: 0, lastAppliedAt: item.appliedAt };
+    entry.applied++;
+    if (RESPONDED.has(item.outcome)) entry.responded++;
+    if (item.outcome !== "waiting" && item.outcome !== "withdrawn") entry.matured++;
+    if (item.appliedAt > entry.lastAppliedAt) entry.lastAppliedAt = item.appliedAt;
+    usage.set(item.resume.id, entry);
+  }
+  return [...usage.values()];
+}

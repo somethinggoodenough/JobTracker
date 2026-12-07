@@ -20,7 +20,7 @@ export type SyncProgress = {
 
 export function SyncProgressPanel({ progress, syncing, error }: { progress: SyncProgress | null; syncing: boolean; error: string }) {
   const { t, locale } = useLanguage();
-  const [clock, setClock] = useState(Date.now());
+  const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
     if (!syncing) return;
     const timer = setInterval(() => setClock(Date.now()), 1000);

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { DIMENSIONS, groupRows, linkedItems, timeRange, type Dimension, type LinkedFilter } from "@/modules/applications/domain/analytics-view";
+import { useLocalStorage } from "@/shared/ui/use-local-storage";
 import { useLanguage } from "@/shared/i18n/language-provider";
 import KpiRow from "./analytics/kpi-row";
 import WeeklyChart from "./analytics/weekly-chart";
@@ -24,15 +25,10 @@ export default function ApplicationAnalyticsPanel({ refreshKey, onOpen }: { refr
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [range, setRange] = useState<Range>("all");
-  const [dimension, setDimension] = useState<Dimension>("resume");
+  const [savedDimension, saveDimension] = useLocalStorage(dimensionStorageKey);
+  const [chosen, setChosen] = useState<Dimension | null>(null);
+  const dimension: Dimension = chosen ?? (savedDimension && Object.hasOwn(DIMENSIONS, savedDimension) ? savedDimension as Dimension : "resume");
   const [filter, setFilter] = useState<LinkedFilter | null>(null);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(dimensionStorageKey);
-      if (saved && Object.hasOwn(DIMENSIONS, saved)) setDimension(saved as Dimension);
-    } catch { /* Use the default dimension when storage is unavailable. */ }
-  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,8 +47,8 @@ export default function ApplicationAnalyticsPanel({ refreshKey, onOpen }: { refr
   }, [refreshKey, retry]);
 
   function chooseDimension(next: Dimension) {
-    setDimension(next);
-    try { localStorage.setItem(dimensionStorageKey, next); } catch { /* Selection remains active on this page. */ }
+    setChosen(next);
+    saveDimension(next);
   }
 
   function select(next: LinkedFilter) {

@@ -1,5 +1,6 @@
-import { SourcesView } from "../views";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default function SourcesRoute() { return <SourcesView />; }
+/** Moved to /settings/sources. */
+export default function Moved() { redirect("/settings/sources"); }

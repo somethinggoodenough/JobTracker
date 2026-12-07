@@ -1,10 +1,11 @@
+import { baseUrl } from '../support/base-url.mjs';
 // "Needs follow-up": a stale application appears in the panel and the nav badge, and
 // "remind me later" hides it. Creates one application from a job that has none and
 // removes it afterwards.
 import assert from "node:assert/strict";
 import { startBrowser } from "../support/cdp-browser.mjs";
 
-const base = process.argv[2] || "http://127.0.0.1:4173";
+const base = baseUrl;
 const call = async (path, init) => {
   const response = await fetch(base + path, { ...init, headers: { "content-type": "application/json" } });
   return { status: response.status, data: await response.json() };

@@ -73,4 +73,7 @@ export const messages: Record<string, string> = {
   "保存简历及 PDF": "Save resume and PDF",
   "保存简历": "Save resume",
   "创建时间：{0}（纽约）": "Created {0} New York time",
+  "使用情况": "Usage",
+  "投递 {0} 次 · 回复 {1}/{2} · 最近 {3}": "Applied {0}× · replies {1}/{2} · last {3}",
+  "还没有用于投递": "Not used for an application yet",
 };

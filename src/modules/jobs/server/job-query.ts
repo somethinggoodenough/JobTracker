@@ -66,6 +66,12 @@ export function jobQuery(url: URL, now = new Date()) {
   } else if (companyCountry) {
     conditions.push("0=1");
   }
+  // Seen / hidden marks (job_marks). Hidden jobs are excluded unless asked for.
+  const hidden = url.searchParams.get("hidden");
+  const hiddenMark = "EXISTS (SELECT 1 FROM job_marks m WHERE m.job_key=j.dedupe_key AND m.hidden_at IS NOT NULL)";
+  if (hidden === "only") conditions.push(hiddenMark);
+  else if (hidden !== "include") conditions.push(`NOT ${hiddenMark}`);
+  if (url.searchParams.get("seen") === "unseen") conditions.push("NOT EXISTS (SELECT 1 FROM job_marks m WHERE m.job_key=j.dedupe_key AND m.seen_at IS NOT NULL)");
   // Technology tags (job_tags): every selected tag must be present.
   for (const key of parseTagFilter(url.searchParams.get("tags"))) {
     bindings.push(key);

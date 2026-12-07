@@ -12,6 +12,8 @@ export async function purgeExpired(db: D1Database, now: string, cutoff: number) 
     db.prepare("UPDATE job_candidates SET claim_run_id=NULL WHERE claim_run_id IS NOT NULL"),
     db.prepare("DELETE FROM crawl_details WHERE expires_at<=?").bind(Date.now()),
     db.prepare("DELETE FROM source_postings WHERE last_seen_at<?").bind(new Date(Date.parse(now) - 90 * DAY).toISOString()),
+    // Seen/hidden marks outlive their job for a while (it may be re-crawled), then go.
+    db.prepare("DELETE FROM job_marks WHERE updated_at<?1 AND job_key NOT IN (SELECT dedupe_key FROM jobs)").bind(new Date(Date.parse(now) - 60 * DAY).toISOString()),
   ]);
   return deleted.meta.changes ?? 0;
 }

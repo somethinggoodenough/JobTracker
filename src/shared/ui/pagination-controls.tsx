@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLanguage } from "@/shared/i18n/language-provider";
 
 export type Pages = { page: number; pageSize: number; total: number; totalPages: number };
 
 export function PaginationControls({ pages, disabled = false, onChange }: { pages: Pages; disabled?: boolean; onChange: (page: number) => void }) {
   const { t } = useLanguage();
-  const [jump, setJump] = useState(String(pages.page));
-  useEffect(() => setJump(String(pages.page)), [pages.page]);
+  // The typed page number belongs to the page it was typed on; a new page resets it.
+  const [draft, setDraft] = useState({ page: pages.page, value: String(pages.page) });
+  const jump = draft.page === pages.page ? draft.value : String(pages.page);
+  const setJump = (value: string) => setDraft({ page: pages.page, value });
   const numbers = [...new Set([1, pages.totalPages, ...Array.from({ length: 5 }, (_, i) => pages.page + i - 2)])].filter(n => n >= 1 && n <= pages.totalPages).sort((a,b)=>a-b);
   return <nav aria-label={t("分页")} className="my-4 flex flex-wrap items-center gap-2 rounded-xl border border-radar-line bg-white p-3 text-sm">
     <button className="icon-button" disabled={disabled || pages.page <= 1} onClick={() => onChange(pages.page-1)}>{t("上一页")}</button>

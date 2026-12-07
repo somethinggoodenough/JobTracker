@@ -184,4 +184,12 @@ export const messages: Record<string, string> = {
   "7 天后提醒": "Remind me in 7 days",
   "查看全部 {0} 条": "Show all {0}",
   "提醒间隔必须是 1–30 天": "Reminder interval must be 1–30 days",
+  "未选择简历": "No resume selected",
+  "本阶段 {0} 天": "{0} days in this stage",
+  "移动 {0} 到": "Move {0} to",
+  "还没有申请记录。在“发现职位”中点击「＋」加入。": "No applications yet. Use “+” on a job in Discover to add one.",
+  "申请看板": "Application board",
+  "已结束": "Closed",
+  "看板": "Board",
+  "列表": "List",
 };

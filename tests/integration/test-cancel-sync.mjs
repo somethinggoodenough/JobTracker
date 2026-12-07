@@ -1,6 +1,7 @@
+import { baseUrl } from '../support/base-url.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-const base=process.argv[2]||'http://127.0.0.1:4173';
+const base=baseUrl;
 async function json(path,init){const r=await fetch(base+path,{...init,signal:AbortSignal.timeout(30000)});const d=await r.json();return{response:r,data:d};}
 const before=(await json('/api/jobs')).data;
 const previous=(await json('/api/sync/progress')).data.run;

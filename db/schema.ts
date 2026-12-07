@@ -252,3 +252,12 @@ export const jobTags = sqliteTable("job_tags", {
   tagKey: text("tag_key").notNull(),
   label: text("label").notNull(),
 }, table => [primaryKey({ columns: [table.jobId, table.tagKey] }), index("job_tags_tag_idx").on(table.tagKey)]);
+
+// Per-user state of a job, keyed by jobs.dedupe_key so it survives re-crawls.
+export const jobMarks = sqliteTable("job_marks", {
+  jobKey: text("job_key").primaryKey(),
+  seenAt: text("seen_at"),
+  hiddenAt: text("hidden_at"),
+  hiddenReason: text("hidden_reason"),
+  updatedAt: text("updated_at").notNull(),
+}, table => [index("job_marks_updated_idx").on(table.updatedAt)]);

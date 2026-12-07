@@ -1,9 +1,10 @@
+import { baseUrl } from '../support/base-url.mjs';
 import assert from 'node:assert/strict';
 import {startBrowser} from '../support/cdp-browser.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {samplePdf} from '../fixtures/resume-pdf.mjs';
-const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173';
+const base=baseUrl;
 const marker=`resume-check-${Date.now()}`, owned=new Set();
 async function json(path,method='GET',body){
  const response=await fetch(base+path,{method,headers:{'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(20000)});

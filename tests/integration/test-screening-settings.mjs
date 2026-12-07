@@ -1,6 +1,7 @@
+import { baseUrl } from '../support/base-url.mjs';
 import assert from 'node:assert/strict';
 import {startBrowser} from '../support/cdp-browser.mjs';
-const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173';
+const base=baseUrl;
 async function json(path,init){const response=await fetch(base+path,{...init,signal:AbortSignal.timeout(60000)});return{response,data:await response.json()};}
 const patch=payload=>json('/api/ai/screening',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
 const original=(await json('/api/ai/screening')).data.settings;
@@ -28,7 +29,7 @@ try{
  async function open(){await until(`document.readyState==='complete' && !!document.querySelector('#daily-ai-limit') && !!document.querySelector('button[aria-controls="screening-settings-editor"]')`,'hydrated settings button');await evaluate(`document.querySelector('button[aria-controls="screening-settings-editor"]').click()`);await until(`!!document.querySelector('#screening-ai-prompt')`,'loaded settings');}
  async function fill(selector,value){await evaluate(`(()=>{const input=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(value)});input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));})()`);}
  await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
- await call('Page.navigate',{url:base+'/'});await open();
+ await call('Page.navigate',{url:base+'/settings/screening'});await open();
  assert.equal(await evaluate(`document.querySelector('#screening-ai-prompt').value`),custom.aiPrompt);
  await fill('#screening-excludedKeywords','unpaid\ncontract');
  await fill('#screening-ai-prompt',custom.aiPrompt+'\nDo not reject merely for a nonstandard job title.');
@@ -40,7 +41,7 @@ try{
  assert.deepEqual((await json('/api/ai/screening')).data.settings.coarse.excludedKeywords,['unpaid','contract']);
  await call('Page.reload');await open();assert.equal(await evaluate(`document.querySelector('#screening-excludedKeywords').value`),'unpaid\ncontract');
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- await call('Page.navigate',{url:base+'/'});await open();
+ await call('Page.navigate',{url:base+'/settings/screening'});await open();
  const layout=await evaluate(`({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].filter(e=>{const r=e.getBoundingClientRect();return r.right>innerWidth+2&&r.width>0;}).slice(0,22).map(e=>({tag:e.tagName,id:e.id,class:e.className,width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right}))})`);
  assert(layout.scroll<=layout.width+2,'Editor must fit mobile screen: '+JSON.stringify(layout));
  await evaluate(`[...document.querySelectorAll('#screening-settings-editor button')].find(b=>b.textContent==='恢复默认').click()`);

@@ -1,3 +1,4 @@
+import { baseUrl } from '../support/base-url.mjs';
 // A local integration test. Only uniquely named synthetic rows are created/deleted.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -6,7 +7,7 @@ import {verifyApplicationResumePicker} from './test-application-resume-picker.mj
 import { AI_POLICY } from '../../src/modules/screening/domain/classification.ts';
 
 const analysis={accepted:true,categories:['backend_distributed'],careerLevel:'new_grad',countries:['US'],techStack:[],roleEvidence:'Snapshot JD',levelEvidence:'New Grad',locationEvidence:'New York',reason:'Synthetic application fixture'};
-const base=process.argv[2]||'http://127.0.0.1:4173';
+const base=baseUrl;
 const key=`application-test-${randomUUID()}`,url=`https://example.invalid/${key}`,now=new Date().toISOString();
 const sql=value=>`'${String(value).replaceAll("'","''")}'`;
 function execute(command){execFileSync(process.execPath,['--import','./tools/dev/wrangler-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',command],{cwd:process.cwd(),stdio:['ignore','pipe','pipe'],timeout:60000});}

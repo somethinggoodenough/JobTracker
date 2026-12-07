@@ -112,6 +112,17 @@ POST /api/sync → sync/server/orchestrator.ts runSync
 5. 文案：`src/modules/interviews/ui/messages.ts`，再在 `src/app/messages.ts` 合并（重复的 key 会直接报错）。
 6. 数据表：改 `db/schema.ts`，运行 `npm run db:generate` 与 `npm run db:migrate`。
 
+## 前端约定
+
+React hooks 的 lint 规则（`set-state-in-effect`、`refs`、`purity`）全部是 error。对应写法：
+
+- 取数据用 `src/shared/ui/use-api.ts` 的 `useApi(url, version)`，改 `version` 触发重新读取；写请求用 `sendJson`。
+- localStorage 和其他外部状态用 `useLocalStorage` / `useSyncExternalStore`，不在 effect 里 setState。
+- 渲染中不调用 `Date.now()`：用接口返回的 `now`，或 `useState(() => Date.now())`。
+- 能从 props 推导的状态直接推导，不在 effect 里重置。
+- 页面状态写进 URL 时，只在查询串真的变化时调用 `history.replaceState`；vinext 路由会响应它，无条件调用会死循环。
+- 新的中文文案 `t("…")` 要在模块 `ui/messages.ts` 中加英文，`tests/i18n.test.mjs` 会检查。
+
 ## 质量检查
 
 | 命令 | 内容 | CI |
@@ -120,13 +131,10 @@ POST /api/sync → sync/server/orchestrator.ts runSync
 | `npm run lint` | ESLint，含上面的依赖规则 | ✓ |
 | `npm test` | 单元测试，含适配器基线、目录校验、i18n 合并 | ✓ |
 | `npm run build` | vinext 构建 | ✓ |
-| `npm run smoke -- <url>` | 5 个页面加 12 个只读接口，与 `tests/smoke/baseline.json` 的字段结构比较 | 本地 |
+| `npm run smoke -- <url>` | 6 个页面加 12 个只读接口，与 `tests/smoke/baseline.json` 的字段结构比较 | 本地 |
 | `npm run test:integration -- <url>` | 浏览器与接口集成检查，会写入并清理测试数据 | 本地 |
 
 ## 已知遗留问题
 
 - **sync 编排器未完全拆分。** `orchestrator.ts` 的逐来源循环和候选审核共享约 15 个可变计数与错误状态，并且被多个并发 worker 同时读写。拆分需要先引入显式的 run state 对象，留作后续工作。运行锁和保留期清理已经拆出。
-- **lint 警告。** `react-hooks/set-state-in-effect`、`refs`、`purity` 共 16 条，都在重构前就有：挂载时取数据、最新值 ref、渲染中调用 `Date.now()`。目前设为 warning，改写时需要逐个验证 UI 行为。
-- **集成测试。** 重构前后结果一致，与重构前的提交并排运行验证过：
-  - 通过：navigation、language、pagination、resumes、screening-settings。
-  - 失败：applications、ai-settings、broad-screening、cancel-sync。这 4 项在重构前就以相同断言失败，原因分别是：申请快照多了 `visaSponsorship` 字段、额度保存等待超时、粗筛断言、只启用少量来源时没有来源处于“已取消”状态。
+- **集成测试的数据隔离。** 测试会写入并清理自己的记录，但仍然作用于目标实例。测试必须显式传地址（`tests/support/base-url.mjs`），请使用测试实例。

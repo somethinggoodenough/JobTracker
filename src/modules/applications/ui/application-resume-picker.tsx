@@ -4,6 +4,7 @@ import { ArrowUpRight, RefreshCw, Search } from "lucide-react";
 import type { ApplicationResumeSnapshot } from "@/modules/applications/domain/types";
 import type { ResumeSummary } from "@/modules/resumes/domain/types";
 import { useLanguage } from "@/shared/i18n/language-provider";
+import { useApi } from "@/shared/ui/use-api";
 
 export type ResumeSelection = Omit<ApplicationResumeSnapshot, "selected_at">;
 type Pages = { page: number; total: number; totalPages: number };
@@ -12,24 +13,10 @@ const keyOf = (resume: ResumeSelection) => `${resume.id}:${resume.version}`;
 export default function ApplicationResumePicker({ value, onChange }: { value: ResumeSelection | null; onChange: (resume: ResumeSelection | null) => void }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState(""), [search, setSearch] = useState(""), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0);
-  const [rows, setRows] = useState<ResumeSummary[]>([]), [pages, setPages] = useState<Pages>({ page: 1, total: 0, totalPages: 1 });
-  const [loading, setLoading] = useState(true), [error, setError] = useState("");
   useEffect(() => { const timer = setTimeout(() => { setSearch(query); setPage(1); }, 250); return () => clearTimeout(timer); }, [query]);
-  useEffect(() => {
-    const controller = new AbortController(); setLoading(true); setError("");
-    (async () => {
-      try {
-        const response = await fetch(`/api/resumes?${new URLSearchParams({ q: search, page: String(page) })}`, { signal: controller.signal, cache: "no-store" });
-        const data = await response.json() as { resumes: ResumeSummary[]; pagination: Pages; error?: string };
-        if (!response.ok) throw new Error(data.error || "简历列表读取失败");
-        if (controller.signal.aborted) return;
-        setRows(data.resumes); setPages(data.pagination);
-        if (data.pagination.page !== page) setPage(data.pagination.page);
-      } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "简历列表读取失败"); }
-      finally { if (!controller.signal.aborted) setLoading(false); }
-    })();
-    return () => controller.abort();
-  }, [search, page, refresh]);
+  const { data, error, loading } = useApi<{ resumes: ResumeSummary[]; pagination: Pages }>(`/api/resumes?${new URLSearchParams({ q: search, page: String(page) })}`, refresh);
+  const rows = data?.resumes ?? [];
+  const pages: Pages = data?.pagination ?? { page: 1, total: 0, totalPages: 1 };
   const selectedKey = value ? keyOf(value) : "", found = value && rows.some(row => keyOf(row) === selectedKey);
   return <section aria-label={t("从简历库选择")} className="min-w-0 rounded-2xl border border-radar-line bg-radar-soft p-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-sm font-semibold">{t("申请使用的简历")}</h3><a href="/resumes" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-radar-accent-ink">{t("管理简历")} <ArrowUpRight size={13} /></a></div>

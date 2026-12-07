@@ -51,7 +51,7 @@ BOSS 平台搜索的普通公开接口返回业务 code 37「环境异常」，�
 
 ```powershell
 npm run test:adapters
-node tests/integration/test-screening-settings.mjs
+node --import tsx tests/integration/test-screening-settings.mjs <测试实例地址>
 node --import tsx tools/sources/update-expanded-registry.mjs --screening
 node --import tsx tools/sources/verify-expanded-sources.mjs --screening
 ```

@@ -1,6 +1,7 @@
+import { baseUrl } from '../support/base-url.mjs';
 import assert from 'node:assert/strict';
 import {startBrowser} from '../support/cdp-browser.mjs';
-const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173';
+const base=baseUrl;
 async function json(path,init){const r=await fetch(base+path,{...init,signal:AbortSignal.timeout(60000)});return{response:r,data:await r.json()};}
 const patch=dailyLimit=>json('/api/ai/settings',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({dailyLimit})});
 const original=(await json('/api/ai/settings')).data, before=(await json('/api/ai/status')).data;
@@ -32,7 +33,7 @@ try{
  async function until(expression,label){for(let i=0;i<120;i++){if(await evaluate(expression))return;await new Promise(r=>setTimeout(r,100));}throw new Error('Timed out: '+label);}
  async function fill(value){await evaluate(`(()=>{const input=document.querySelector('#daily-ai-limit');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(String(value))});input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));})()`);}
  const submit=()=>evaluate(`document.querySelector('form[aria-label="每日 AI 筛选额度设置"]').requestSubmit()`);
- await call('Page.navigate',{url:base+'/'});await until(`!!document.querySelector('#daily-ai-limit')`,'settings form');
+ await call('Page.navigate',{url:base+'/settings/screening'});await until(`!!document.querySelector('#daily-ai-limit')`,'settings form');
  if(await evaluate(`document.querySelector('form[aria-label="每日 AI 筛选额度设置"] input[type=checkbox]').checked`))await evaluate(`document.querySelector('form[aria-label="每日 AI 筛选额度设置"] input[type=checkbox]').click()`);
  await fill(250);await submit();await until(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('每日上限 250 ·')`,'save chosen quota');
  await call('Page.reload');await until(`document.querySelector('#daily-ai-limit')?.value==='250'`,'quota survives reload');
@@ -43,7 +44,7 @@ try{
  await until(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('每日上限 0 ·')`,'pause mode');
  assert.equal((await json('/api/ai/settings')).data.dailyLimit,0);
  await call('Emulation.setDeviceMetricsOverride',{width:414,height:896,deviceScaleFactor:1,mobile:true});
- await call('Page.navigate',{url:base+'/'});await until(`document.querySelector('#daily-ai-limit')?.value==='0'`,'mobile persistence');
+ await call('Page.navigate',{url:base+'/settings/screening'});await until(`document.querySelector('#daily-ai-limit')?.value==='0'`,'mobile persistence');
  assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'Settings should fit mobile width');
  assert.equal(errors.length,0,JSON.stringify(errors));
  console.log(JSON.stringify({pass:true,invalidInput:true,configurableQuota:true,unlimited:true,paused:true,reload:true,mobile:true,coarseRequests:screened.latestScreening.ai_requests}));

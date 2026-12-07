@@ -1,18 +1,21 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CalendarDays, Check, Download, Eye, FileText, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { RESUME_TIME_ZONE, resumeLocalTime, resumeLocalToIso, type ResumeRecord, type ResumeSummary } from "@/modules/resumes/domain/types";
 import { validateResumePdf } from "@/modules/resumes/domain/pdf";
 import { useLanguage } from "@/shared/i18n/language-provider";
 import { TagChip, TagFilter, tagParam, type TagFacet } from "@/shared/ui/tag-filter";
-import { readSearchParam, writeSearchParam } from "@/shared/ui/url-state";
-import { parseTagFilter, techTags, type TechTag } from "@/shared/lib/tech-tags";
+import { writeSearchParam } from "@/shared/ui/url-state";
+import { useApi } from "@/shared/ui/use-api";
+import { techTags, type TechTag } from "@/shared/lib/tech-tags";
 
 type Pages = { page: number; pageSize: number; total: number; totalPages: number };
+/** From /api/applications/resume-usage (applications module owns the reply rules). */
+type ResumeUsage = { resumeId: number; applied: number; responded: number; matured: number; lastAppliedAt: string };
 const dateLabel = (value: string, locale: string) => new Date(value).toLocaleString(locale, { timeZone: RESUME_TIME_ZONE, hour12: false });
 function useResumeDialog(open: boolean, onClose: () => void, busy: boolean) {
   const panel = useRef<HTMLElement>(null), close = useRef(onClose), pending = useRef(busy);
-  close.current = onClose; pending.current = busy;
+  useEffect(() => { close.current = onClose; pending.current = busy; });
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null, overflow = document.body.style.overflow;
@@ -32,46 +35,26 @@ function useResumeDialog(open: boolean, onClose: () => void, busy: boolean) {
   return panel;
 }
 
-export default function ResumeManager() {
+export default function ResumeManager({ initialTags = [] }: { initialTags?: string[] }) {
   const { locale, t } = useLanguage();
-  const [records, setRecords] = useState<ResumeSummary[]>([]), [loading, setLoading] = useState(true);
   const [query, setQuery] = useState(""), [search, setSearch] = useState(""), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0);
-  const [pages, setPages] = useState<Pages>({ page: 1, pageSize: 12, total: 0, totalPages: 1 });
-  const [error, setError] = useState(""), [notice, setNotice] = useState("");
+  const [actionError, setError] = useState(""), [notice, setNotice] = useState("");
   const [editor, setEditor] = useState<{ id: number | null } | null>(null);
   const [deleting, setDeleting] = useState<ResumeSummary | null>(null), [removing, setRemoving] = useState(false);
   const confirmPanel = useResumeDialog(!!deleting, () => setDeleting(null), removing);
   useEffect(() => { const timer = setTimeout(() => { setSearch(query); setPage(1); }, 300); return () => clearTimeout(timer); }, [query]);
-  const [tags, setTags] = useState<TechTag[]>([]), [tagFacets, setTagFacets] = useState<TagFacet[]>([]);
-  useEffect(() => {
-    const keys = parseTagFilter(readSearchParam("tags"));
-    if (keys.length) setTags(keys.map(key => ({ key, label: key })));
-  }, []);
-  useEffect(() => {
-    let ignore = false;
-    fetch("/api/resumes/tags", { cache: "no-store" }).then(response => response.json() as Promise<{ tags?: TagFacet[] }>)
-      .then(data => { if (!ignore) setTagFacets(data.tags ?? []); }).catch(() => {});
-    return () => { ignore = true; };
-  }, [refresh]);
+  const [tags, setTags] = useState<TechTag[]>(() => initialTags.map(key => ({ key, label: key })));
+  const tagFacets = useApi<{ tags?: TagFacet[] }>("/api/resumes/tags", refresh).data?.tags ?? [];
   function changeTags(next: TechTag[]) { setTags(next); setPage(1); writeSearchParam("tags", tagParam(next)); }
   const addTag = (tag: TechTag) => { if (!tags.some(item => item.key === tag.key)) changeTags([...tags, tag]); };
   const activeTags = new Set(tags.map(tag => tag.key));
+  const usage = new Map((useApi<{ usage: ResumeUsage[] }>("/api/applications/resume-usage", refresh).data?.usage ?? []).map(item => [item.resumeId, item]));
   const shownTags = tags.map(tag => tagFacets.find(item => item.key === tag.key) ?? tag);
-  useEffect(() => {
-    const controller = new AbortController(); setLoading(true); setError("");
-    (async () => {
-      try {
-        const response = await fetch(`/api/resumes?${new URLSearchParams({ q: search, page: String(page), ...(tags.length ? { tags: tagParam(tags) } : {}) })}`, { signal: controller.signal, cache: "no-store" });
-        const data = await response.json() as { resumes: ResumeSummary[]; pagination: Pages; error?: string };
-        if (!response.ok) throw new Error(data.error || "简历读取失败");
-        if (controller.signal.aborted) return;
-        setRecords(data.resumes); setPages(data.pagination);
-        if (data.pagination.page !== page) setPage(data.pagination.page);
-      } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "简历读取失败"); }
-      finally { if (!controller.signal.aborted) setLoading(false); }
-    })();
-    return () => controller.abort();
-  }, [search, page, refresh, tags]);
+  const list = useApi<{ resumes: ResumeSummary[]; pagination: Pages }>(`/api/resumes?${new URLSearchParams({ q: search, page: String(page), ...(tags.length ? { tags: tagParam(tags) } : {}) })}`, refresh);
+  const records = list.data?.resumes ?? [];
+  const loading = !list.data && list.loading;
+  const error = actionError || list.error;
+  const pages: Pages = list.data?.pagination ?? { page: 1, pageSize: 12, total: 0, totalPages: 1 };
   async function remove() {
     if (!deleting || removing) return;
     setRemoving(true); setError("");
@@ -94,6 +77,8 @@ export default function ResumeManager() {
       <div className="flex items-start gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-xl bg-radar-soft text-radar-muted"><FileText size={20} /></div><div className="min-w-0 flex-1"><h2 className="break-words font-semibold text-radar-ink">{record.name}</h2><p className="mt-1 break-words text-sm text-radar-muted">{t("目标岗位：")}{record.target_role}</p></div></div>
       <p className="mt-4 line-clamp-3 min-h-12 break-words text-sm leading-6 text-radar-subtle">{record.summary || t("尚未填写简短说明，可记录这版简历的侧重点。")}</p>
       <div className="mt-4 flex flex-wrap gap-1.5" aria-label={t("简历匹配的技术栈")}>{record.tech_stack.length ? <>{techTags(record.tech_stack).slice(0,10).map(tag => <TagChip key={tag.key} tag={tag} active={activeTags.has(tag.key)} onSelect={addTag} />)}{record.tech_stack.length > 10 && <span className="tag">+{record.tech_stack.length - 10}</span>}</> : <span className="text-xs text-radar-subtle">{t("暂无技术栈标签")}</span>}</div>
+      {(() => { const used = usage.get(record.id); return used ? <p className="mt-3 text-xs text-radar-muted" aria-label={t("使用情况")}>{t("投递 {0} 次 · 回复 {1}/{2} · 最近 {3}", used.applied, used.responded, used.matured, dateLabel(used.lastAppliedAt, locale).split(/[ ,]/)[0])}</p>
+        : <p className="mt-3 text-xs text-radar-subtle">{t("还没有用于投递")}</p>; })()}
       <p className="mb-4 mt-5 flex items-start gap-1.5 text-xs leading-5 text-radar-subtle"><CalendarDays size={14} className="mt-0.5 shrink-0" />{t("创建时间：{0}（纽约）", dateLabel(record.created_at, locale))}</p>
       {record.pdf_name && <a href={`/api/resumes/${record.id}/pdf`} target="_blank" rel="noopener noreferrer" aria-label={t("查看 PDF {0}", record.name)} className="mb-4 flex min-w-0 items-center gap-2 rounded-xl bg-radar-soft p-3 text-xs text-radar-strong"><Eye size={15} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{record.pdf_name}</span><span className="shrink-0">{t("查看 PDF")}</span></a>}
       <div className="mt-auto flex items-center justify-between border-t border-radar-tint pt-3"><button onClick={() => setEditor({ id: record.id })} aria-label={t("编辑简历 {0}", record.name)} className="icon-button text-radar-strong"><Pencil size={14} />{t("查看 / 编辑")}</button><button onClick={() => setDeleting(record)} aria-label={t("删除简历 {0}", record.name)} className="round-button text-[#965b50]"><Trash2 size={15} /></button></div>
@@ -108,35 +93,26 @@ type Draft = { name: string; target_role: string; summary: string; created_at: s
 function ResumeEditor({ id, onClose, onSaved }: { id: number | null; onClose: () => void; onSaved: () => void }) {
   const { t } = useLanguage();
   const [draft, setDraft] = useState<Draft>(() => ({ name: "", target_role: "", summary: "", created_at: resumeLocalTime(new Date().toISOString()), tags: "", content: "" }));
-  const [original, setOriginal] = useState<ResumeRecord | null>(null), [loading, setLoading] = useState(id !== null), [saving, setSaving] = useState(false);
-  const [error, setError] = useState(""), [conflict, setConflict] = useState(false), [reload, setReload] = useState(0);
-  const [pdf, setPdf] = useState<File | null | undefined>(), [blobUrl, setBlobUrl] = useState(""), [showPdf, setShowPdf] = useState(false), [checkingPdf, setCheckingPdf] = useState(false);
+  const [original, setOriginal] = useState<ResumeRecord | null>(null), [saving, setSaving] = useState(false);
+  const [actionError, setError] = useState(""), [conflict, setConflict] = useState(false), [reload, setReload] = useState(0);
+  const [pdf, setPdf] = useState<File | null | undefined>(), [showPdf, setShowPdf] = useState(false), [checkingPdf, setCheckingPdf] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null), selection = useRef(0);
   const nameInput = useRef<HTMLInputElement>(null), panel = useResumeDialog(true, onClose, saving || checkingPdf);
-  useEffect(() => {
-    if (!pdf) { setBlobUrl(""); return; }
-    const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" })); setBlobUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [pdf]);
+  // Preview URL for a newly chosen PDF; released when the file changes or the editor closes.
+  const blobUrl = useMemo(() => pdf ? URL.createObjectURL(new Blob([pdf], { type: "application/pdf" })) : "", [pdf]);
+  useEffect(() => () => { if (blobUrl) URL.revokeObjectURL(blobUrl); }, [blobUrl]);
   useEffect(() => () => { selection.current++; }, []);
+  const loaded = useApi<{ resume: ResumeRecord }>(id === null ? null : `/api/resumes/${id}`, reload);
+  const loading = loaded.loading;
+  const error = actionError || loaded.error;
   useEffect(() => { if (!loading) nameInput.current?.focus(); }, [loading]);
-  useEffect(() => {
-    if (id === null) return;
-    const controller = new AbortController(); setLoading(true); setError("");
-    (async () => {
-      try {
-        const response = await fetch(`/api/resumes/${id}`, { signal: controller.signal, cache: "no-store" });
-        const data = await response.json() as { resume: ResumeRecord; error?: string };
-        if (!response.ok) throw new Error(data.error || "简历读取失败");
-        if (controller.signal.aborted) return;
-        const record = data.resume; setOriginal(record); setConflict(false);
-        setPdf(undefined); setShowPdf(false);
-        setDraft({ name: record.name, target_role: record.target_role, summary: record.summary, created_at: resumeLocalTime(record.created_at), tags: record.tech_stack.join(", "), content: record.content });
-      } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "读取失败"); }
-      finally { if (!controller.signal.aborted) setLoading(false); }
-    })();
-    return () => controller.abort();
-  }, [id, reload]);
+  // Copy each freshly loaded record into the form once (also after "reload" on a conflict).
+  const [adopted, setAdopted] = useState<ResumeRecord | null>(null);
+  const record = loaded.data?.resume ?? null;
+  if (record && record !== adopted) {
+    setAdopted(record); setOriginal(record); setConflict(false); setPdf(undefined); setShowPdf(false);
+    setDraft({ name: record.name, target_role: record.target_role, summary: record.summary, created_at: resumeLocalTime(record.created_at), tags: record.tech_stack.join(", "), content: record.content });
+  }
   function field<K extends keyof Draft>(key: K, value: Draft[K]) { setDraft(previous => ({ ...previous, [key]: value })); }
   async function selectPdf(file: File | undefined) {
     if (!file) return;

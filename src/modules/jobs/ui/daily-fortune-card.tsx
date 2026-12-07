@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { useLocalStorage } from "@/shared/ui/use-local-storage";
 import { CalendarCheck2, Sparkles } from "lucide-react";
 import { drawDailyFortune, fortuneActions, fortuneDay, readFortune, type DailyFortune } from "@/modules/jobs/domain/daily-fortune";
 import { useLanguage } from "@/shared/i18n/language-provider";
 
 const storageKey = "job-radar-daily-fortune";
+
+function subscribeDay(onChange: () => void) {
+  const interval = window.setInterval(onChange, 30_000);
+  window.addEventListener("focus", onChange);
+  return () => { window.clearInterval(interval); window.removeEventListener("focus", onChange); };
+}
 
 function storedFortune() {
   try { return readFortune(window.localStorage.getItem(storageKey)); }
@@ -14,35 +21,19 @@ function storedFortune() {
 
 export default function DailyFortuneCard() {
   const { locale, t } = useLanguage();
-  const [day, setDay] = useState("");
-  const [draw, setDraw] = useState<DailyFortune | null>(null);
+  // The New York day ticks over on its own; the draw lives in localStorage (shared across tabs).
+  const day = useSyncExternalStore(subscribeDay, fortuneDay, () => "");
+  const [stored, writeStored] = useLocalStorage(storageKey);
+  const [memory, setMemory] = useState<DailyFortune | null>(null);
+  const draw = readFortune(stored) ?? memory;
   const today = draw?.day === day ? draw : null;
-
-  useEffect(() => {
-    const syncDay = () => setDay(fortuneDay());
-    function syncDraw(event: StorageEvent) {
-      if (event.key === storageKey || event.key === null) setDraw(readFortune(event.newValue));
-    }
-    syncDay();
-    setDraw(storedFortune());
-    const interval = window.setInterval(syncDay, 30_000);
-    window.addEventListener("storage", syncDraw);
-    window.addEventListener("focus", syncDay);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("storage", syncDraw);
-      window.removeEventListener("focus", syncDay);
-    };
-  }, []);
 
   async function drawToday() {
     function save() {
       const date = fortuneDay();
       const next = drawDailyFortune(date, storedFortune() ?? draw);
-      setDay(date);
-      setDraw(next);
-      try { window.localStorage.setItem(storageKey, JSON.stringify(next)); }
-      catch { /* Keep the draw available in memory. */ }
+      setMemory(next); // still shown when storage is unavailable
+      writeStored(JSON.stringify(next));
     }
     if (navigator.locks) {
       try { await navigator.locks.request(storageKey, save); return; }

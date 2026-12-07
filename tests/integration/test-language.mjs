@@ -1,7 +1,8 @@
+import { baseUrl } from '../support/base-url.mjs';
 import assert from "node:assert/strict";
 import { startBrowser } from "../support/cdp-browser.mjs";
 
-const base = process.argv[2] || "http://127.0.0.1:4173";
+const base = baseUrl;
 const browser = await startBrowser("language-browser");
 const englishButton = "Lan: EN";
 const chineseButton = "语言：中文";
@@ -45,7 +46,7 @@ try {
 
   await page("Emulation.setDeviceMetricsOverride", { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
   await page("Page.navigate", { url: base });
-  await until(`${heading("所有机会，一页页发现。")} && !!document.querySelector("#daily-ai-limit")`, "Chinese home");
+  await until(`${heading("发现职位")} && /当前职位|jobs · /.test(document.querySelector('main [aria-label="职位列表"], main [aria-label="Job list"]')?.textContent ?? "")`, "Chinese home");
 
   await evaluate(`(() => {
     const select = document.querySelector('select[aria-label="工作方式"]');
@@ -53,13 +54,13 @@ try {
     select.dispatchEvent(new Event("change", { bubbles: true }));
   })()`);
   await switchLanguage(englishButton, chineseButton, "en-US");
-  assert(await evaluate(heading("Find your next opportunity")));
+  assert(await evaluate(heading("Discover jobs")));
   assert.equal(await evaluate("document.title"), "Job Radar");
   assert.equal(await evaluate(`document.querySelector('select[aria-label="Work arrangement"]').value`), "Remote");
 
   await page("Page.reload");
-  await until(`document.documentElement?.lang === "en-US" && ${heading("Find your next opportunity")}`, "English after reload");
-  await until(`!!document.querySelector("#daily-ai-limit") && !document.querySelector("main .animate-pulse")`, "jobs and AI budget");
+  await until(`document.documentElement?.lang === "en-US" && ${heading("Discover jobs")}`, "English after reload");
+  await until(`/当前职位|jobs · /.test(document.querySelector('main [aria-label="职位列表"], main [aria-label="Job list"]')?.textContent ?? "") && !document.querySelector("main .animate-pulse")`, "jobs list");
   if (await evaluate(`Boolean(document.querySelector("main .job-card > div > button"))`)) {
     await evaluate(`document.querySelector("main .job-card > div > button").click()`);
     await until(`!!document.querySelector('section[aria-label="Job technologies and screening evidence"]')`, "English job details");
@@ -78,16 +79,15 @@ try {
   await evaluate(`[...document.querySelectorAll("main button")].find(button => button.textContent.trim() === "New resume").click()`);
   await until(`!!document.querySelector('button[aria-label="Close resume editor"]')`, "English resume editor");
   await evaluate(`document.querySelector('button[aria-label="Close resume editor"]').click()`);
-  await navigate("/sources", "Job sources");
-  await navigate("/runs", "Sync history");
-  await navigate("/", "Find your next opportunity");
+  await navigate("/settings/sources", "Settings");
+  await navigate("/", "Discover jobs");
 
   await page("Emulation.setDeviceMetricsOverride", { width: 320, height: 800, deviceScaleFactor: 1, mobile: true });
   assert(await evaluate(`document.documentElement.scrollWidth <= window.innerWidth && ${button(chineseButton)}.getBoundingClientRect().right <= window.innerWidth`), "the English header fits a narrow phone");
   await switchLanguage(chineseButton, englishButton, "zh-CN");
-  assert(await evaluate(heading("所有机会，一页页发现。")));
+  assert(await evaluate(heading("发现职位")));
   await page("Page.reload");
-  await until(`document.documentElement?.lang === "zh-CN" && !!document.querySelector("#daily-ai-limit")`, "Chinese after reload");
+  await until(`document.documentElement?.lang === "zh-CN" && /当前职位|jobs · /.test(document.querySelector('main [aria-label="职位列表"], main [aria-label="Job list"]')?.textContent ?? "")`, "Chinese after reload");
   assert(await evaluate(`Boolean(${button(englishButton)})`));
   assert.deepEqual(browserErrors, []);
   console.log("Language switch, persistence, routes, filters, and mobile header passed.");

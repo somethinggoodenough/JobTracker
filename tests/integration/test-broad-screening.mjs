@@ -1,3 +1,4 @@
+import { baseUrl } from '../support/base-url.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
@@ -5,7 +6,7 @@ import {writeFileSync} from 'node:fs';
 import {startBrowser} from '../support/cdp-browser.mjs';
 import { AI_POLICY } from '../../src/modules/screening/domain/classification.ts';
 
-const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173',marker='broad-screening-'+randomUUID(),now=new Date().toISOString();
+const base=baseUrl,marker='broad-screening-'+randomUUID(),now=new Date().toISOString();
 const quote='We offer visa sponsorship for this position.';
 const fixtures=[
  {category:'quant_development',title:'Quant Developer New Grad',country:'US',extra:''},

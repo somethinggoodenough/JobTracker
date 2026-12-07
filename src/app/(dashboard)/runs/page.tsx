@@ -1,5 +1,6 @@
-import { RunsView } from "../views";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default function RunsRoute() { return <RunsView />; }
+/** Moved to /settings/runs. */
+export default function Moved() { redirect("/settings/runs"); }

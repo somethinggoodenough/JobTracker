@@ -40,7 +40,8 @@ test('Company country filters by employer across locations, aggregators and resu
  const db = new DatabaseSync(':memory:');
  t.after(() => db.close());
  db.exec(`CREATE TABLE sources (id INTEGER PRIMARY KEY, name TEXT);
-   CREATE TABLE jobs (id INTEGER PRIMARY KEY, source_id INTEGER, company TEXT, title TEXT, location TEXT,
+   CREATE TABLE job_marks (job_key TEXT PRIMARY KEY, seen_at TEXT, hidden_at TEXT, hidden_reason TEXT, updated_at TEXT);
+   CREATE TABLE jobs (id INTEGER PRIMARY KEY, dedupe_key TEXT, source_id INTEGER, company TEXT, title TEXT, location TEXT,
      description TEXT, posted_at TEXT, ai_policy TEXT, ai_analysis TEXT, publication_verified INTEGER DEFAULT 1,
      first_seen_at TEXT, freshness TEXT DEFAULT 'published');
    INSERT INTO sources VALUES (1,'Aggregate Board'), (2,'Google');`);

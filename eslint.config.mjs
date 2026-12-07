@@ -63,12 +63,8 @@ const eslintConfig = defineConfig([
       // Navigation deliberately uses native <a> links: the local vinext client router's
       // navigation callback fails (see src/app/(dashboard)/directory.tsx).
       "@next/next/no-html-link-for-pages": "off",
-      // React Compiler-oriented rules flag established patterns in the existing UI
-      // (fetch-on-mount state updates, latest-value refs, Date.now() while rendering).
-      // Rewriting them changes UI behaviour; tracked in docs/architecture.md.
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/refs": "warn",
-      "react-hooks/purity": "warn",
+      // React Hooks rules stay errors: fetch through useApi (src/shared/ui/use-api.ts),
+      // external state through useSyncExternalStore / useLocalStorage, no Date.now() in render.
       // Destructuring to omit a field ({ secret: _secret, ...rest }) is intentional.
       "@typescript-eslint/no-unused-vars": ["warn", { varsIgnorePattern: "^_", argsIgnorePattern: "^_", ignoreRestSiblings: true }],
     },

@@ -3,8 +3,9 @@
     "/": 200,
     "/applications": 200,
     "/resumes": 200,
-    "/sources": 200,
-    "/runs": 200
+    "/settings/sources": 200,
+    "/settings/screening": 200,
+    "/settings/runs": 200
   },
   "apis": {
     "/api/health": {
@@ -47,12 +48,15 @@
         "jobs[].first_seen_at",
         "jobs[].freshness",
         "jobs[].freshness_reason",
+        "jobs[].hidden_at",
+        "jobs[].hidden_reason",
         "jobs[].id",
         "jobs[].last_seen_at",
         "jobs[].location",
         "jobs[].posted_at",
         "jobs[].publication_verified",
         "jobs[].salary",
+        "jobs[].seen_at",
         "jobs[].source_adapter",
         "jobs[].source_external_key",
         "jobs[].source_id",
@@ -288,6 +292,7 @@
       "status": 200,
       "keys": [
         "applications",
+        "now",
         "pagination",
         "pagination.offset",
         "pagination.page",

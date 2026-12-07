@@ -1,9 +1,10 @@
+import { baseUrl } from '../support/base-url.mjs';
 // Browser-level navigation regression check using a separate, headless Chrome profile.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {existsSync, mkdirSync} from 'node:fs';
 import path from 'node:path';
-const base=process.argv[2]||'http://127.0.0.1:4173';
+const base=baseUrl;
 const executable=process.env.CHROME_PATH||[
  'C:/Program Files/Google/Chrome/Application/chrome.exe',
  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -46,26 +47,30 @@ try{
  await page('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
  await page('Page.navigate',{url:base+'/'});
  await until('document.readyState==="complete" && document.querySelector("main h1") && !document.querySelector("main .animate-pulse")','initial hydration/jobs');
- await until(`document.querySelector('section[aria-label="AI 筛选状态"]')?.textContent.includes('每日上限') && document.querySelector('#daily-ai-limit')`,'configurable daily model budget displayed');
- assert(await evaluate(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('待审核队列')`),'Queue information must appear');
+ await until(`document.querySelector('section[aria-label="职位列表"]')?.textContent.includes('当前职位')`,'job summary line');
  if(await evaluate('!!document.querySelector("main .job-card > div > button")')){
   assert(await evaluate(`!!document.querySelector('main [aria-label="AI 岗位分类"]')`),'Classification badges must appear');
   await evaluate('document.querySelector("main .job-card > div > button").click()');
   await until(`!!document.querySelector('section[aria-label="JD 技术栈与筛选依据"]')`,'JD technology stack and evidence');
-  await evaluate(`document.querySelector('button[aria-label="关闭职位详情"]').click()`);
+  // Wide screens show the detail in a side pane; narrower ones in a drawer with a close button.
+  await evaluate(`document.querySelector('[role=dialog] button[aria-label^="关闭"]')?.click()`);
   console.log('Classification badges and JD technology stack OK');
  }
  await pause(500);
  await clickLink('/applications');
  await until('location.pathname==="/applications" && document.querySelector("main h1")?.textContent==="申请职位状态"','click applications');
- await until(`!!document.querySelector('input[aria-label="搜索申请记录"]') && !document.querySelector("main .animate-pulse")`,'application list loaded');
+ await until(`!!document.querySelector('main button[aria-pressed="true"]') && !document.querySelector("main .animate-pulse")`,'application board loaded');
  console.log('Desktop applications navigation OK');
  await clickLink('/');await until('location.pathname==="/" && !!document.querySelector("main h1") && !document.querySelector("main .animate-pulse")','back to jobs');
  console.log('Desktop return to jobs OK');
- for(const href of ['/resumes','/sources','/runs']){
+ for(const href of ['/resumes','/settings/sources']){
   await clickLink(href);await until(`location.pathname===${JSON.stringify(href)} && document.readyState==="complete"`,'directory '+href);
   if(href==='/resumes')await until(`document.querySelector('main h1')?.textContent==='简历管理' && !!document.querySelector('input[aria-label="搜索简历"]')`,'resume directory');
+  if(href==='/settings/sources')await until(`document.querySelector('main h1')?.textContent==='设置' && !!document.querySelector('nav[aria-label="设置分类"]')`,'settings');
  }
+ await page('Page.navigate',{url:base+'/settings/screening'});
+ await until(`document.querySelector('section[aria-label="AI 筛选状态"]')?.textContent.includes('每日上限') && document.querySelector('#daily-ai-limit')`,'configurable daily model budget displayed');
+ assert(await evaluate(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('待审核队列')`),'Queue information must appear');
  await clickLink('/');await until('location.pathname==="/" && !!document.querySelector("main h1") && !document.querySelector("main .animate-pulse")','return from other pages');
  await page('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await clickLink('/applications');
