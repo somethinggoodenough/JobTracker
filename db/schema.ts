@@ -69,6 +69,8 @@ export const scrapeRuns = sqliteTable("scrape_runs", {
   aiRuleRejected: integer("ai_rule_rejected"),
   aiCacheHits: integer("ai_cache_hits"),
   aiRequests: integer("ai_requests"),
+  /** Local rule rejections by reason ({ level, location, role, ... }), for the search-profile estimate. */
+  ruleRejectionsJson: text("rule_rejections_json"),
   errorSummary: text("error_summary"),
 }, (table) => [index("scrape_runs_started_at_idx").on(table.startedAt)]);
 
@@ -206,6 +208,8 @@ export const screeningSettings = sqliteTable("screening_settings", {
   id: integer("id").primaryKey(),
   coarseJson: text("coarse_json").notNull().default("{}"),
   aiPrompt: text("ai_prompt"),
+  /** Search profile (countries, levels, categories, retention); null = defaults. */
+  profileJson: text("profile_json"),
   version: integer("version").notNull().default(1),
   updatedAt: text("updated_at").notNull(),
 });

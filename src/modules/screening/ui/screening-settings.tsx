@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CoarseFilter, ScreeningRules } from "@/modules/screening/domain/defaults";
 import { useLanguage } from "@/shared/i18n/language-provider";
 import type { ScreeningSettings } from "@/modules/screening";
+import { coarseOverrides } from "@/modules/screening/domain/profile";
 
 const switches: [keyof CoarseFilter, string][] = [
   ["rejectSeniorTitles", "提前排除 Senior / Staff / 管理岗位"],
@@ -39,6 +40,9 @@ export default function ScreeningSettingsEditor({ active }: { active: boolean })
     }).catch(e => { if (!cancelled) setError(e.message || "读取失败，请重试"); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [open, reload]);
+  // Switches the search profile turns off while it is in effect (shown, not changed).
+  const overridden = coarse && settings?.profile ? coarseOverrides(coarse, settings.profile) : [];
+  const overrideNote = <span className="ml-1 text-xs text-amber-800">{t("（求职偏好的级别设置已关闭此项）")}</span>;
   function changed() { setDirty(true); setNotice(""); setError(""); }
   async function save(event: FormEvent) {
     event.preventDefault(); if (!coarse || !settings) return;
@@ -61,10 +65,10 @@ export default function ScreeningSettingsEditor({ active }: { active: boolean })
     </button>
     {open && <div id="screening-settings-editor" className="border-t border-radar-border p-4">
       {loading ? <p role="status" className="text-sm text-radar-muted">{t("读取设置中…")}</p> : coarse && settings ? <form onSubmit={save} aria-label={t("粗筛条件与 AI Prompt 设置")}>
-        <p className="mb-4 text-xs leading-6 text-radar-muted">{t("粗筛决定哪些岗位进入 AI；AI prompt 再判断是否收录。关闭粗筛条件后，AI 仍会按你写的 prompt 判断。日期窗口、去重和 7 天保留规则继续生效。")}</p>
+        <p className="mb-4 text-xs leading-6 text-radar-muted">{t("粗筛决定哪些岗位进入 AI；AI prompt 再判断是否收录。关闭粗筛条件后，AI 仍会按你写的 prompt 判断。日期窗口、去重和保留期继续生效；求职偏好中的级别设置可能会自动关闭部分级别相关的粗筛条件。")}</p>
         <fieldset disabled={saving} className="min-w-0"><legend className="mb-3 text-sm font-semibold text-radar-strong">{t("第一轮：本地粗筛")}</legend>
-          <div className="grid gap-3 sm:grid-cols-2">{switches.map(([key, label]) => <label key={key} className="flex items-start gap-2 text-sm leading-6 text-radar-muted"><input type="checkbox" checked={Boolean(coarse[key])} onChange={e => { changed(); setCoarse({...coarse, [key]:e.target.checked}); }} className="mt-1 accent-radar-strong" />{t(label)}</label>)}</div>
-          <label htmlFor="screening-experience-years" className="mt-4 block text-sm text-radar-strong">{t("必备工作经验最低年数的上限")}</label>
+          <div className="grid gap-3 sm:grid-cols-2">{switches.map(([key, label]) => <label key={key} className="flex items-start gap-2 text-sm leading-6 text-radar-muted"><input type="checkbox" checked={Boolean(coarse[key])} onChange={e => { changed(); setCoarse({...coarse, [key]:e.target.checked}); }} className="mt-1 accent-radar-strong" /><span>{t(label)}{overridden.includes(key) && overrideNote}</span></label>)}</div>
+          <label htmlFor="screening-experience-years" className="mt-4 block text-sm text-radar-strong">{t("必备工作经验最低年数的上限")}{overridden.includes("maxRequiredYears") && overrideNote}</label>
           <input id="screening-experience-years" type="number" min="0" max="30" step="1" value={years} onChange={e => { changed(); setYears(e.target.value); }} className="source-input mt-2 w-32" placeholder={t("不限制")} />
           <p className="mt-1 text-xs leading-6 text-radar-muted">{t("默认 2：明确要求至少 3 年及以上的岗位会被粗筛拒绝；优先经验不算。留空则不在粗筛限制年数。")}</p>
           <div className="mt-4 grid gap-4 md:grid-cols-3">{wordFields.map(([key, label, help]) => <div key={key} className="min-w-0"><label htmlFor={`screening-${key}`} className="text-sm text-radar-strong">{t(label)}</label><textarea id={`screening-${key}`} value={words[key]} onChange={e => { changed(); setWords({...words, [key]: e.target.value}); }} rows={3} maxLength={4050} className="source-input mt-2 w-full resize-y" /><p className="mt-1 text-xs leading-5 text-radar-muted">{t(help)}{t("。每行一个或逗号分隔，不区分大小写，按文字匹配。")}</p></div>)}</div>

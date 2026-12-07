@@ -1,8 +1,7 @@
 import { AI_POLICY, CLASSIFIER_VERSION, type JobDecision } from "@/modules/screening/domain/classification";
 import { throwIfSyncCancelled } from "@/shared/lib/cancellation";
 import { type JobRecord, type SourceRecord, hasPublicationDate, isInCrawlWindow, publicationTime, classifyFreshness, freshnessRank, normalizePostingKey, type Freshness, type FreshnessReason, type PostingSnapshot } from "@/modules/crawling";
-import { AwaitingClassification, createJobClassifier, candidateWrite, candidateDelete, SHORTLIST_VERSION, screeningIdentity } from "@/modules/screening";
-const DAY = 86_400_000;
+import { AwaitingClassification, createJobClassifier, candidateWrite, candidateDelete, SHORTLIST_VERSION, screeningIdentity, currentProfile, retentionMs } from "@/modules/screening";
 const normalize = (value: string | null | undefined) =>
   (value ?? "").toLowerCase().normalize("NFKC").replace(/\s+/g, " ").trim();
 
@@ -156,7 +155,7 @@ async function persistJobs(db: D1Database, source: SourceRecord, entries: Entry[
       if (!(error instanceof AwaitingClassification)) throw error;
       if (existing?.ai_policy) statements.push(db.prepare("UPDATE jobs SET ai_policy=NULL WHERE id=?").bind(existing.id));
       statements.push(await candidateWrite(db, source, { ...job, freshness: fresh }, url, dedupe, firstSeen,
-        new Date(Date.parse(postedAt) + 7 * DAY).toISOString(), error.priority, model, classifier.settings));
+        new Date(Date.parse(postedAt) + retentionMs(currentProfile())).toISOString(), error.priority, model, classifier.settings));
       result.state = "queued";
       continue;
     }

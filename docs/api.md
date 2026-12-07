@@ -6,13 +6,13 @@
 
 - `GET /api/jobs?page=1&q=&location=&type=&period=all&category=&level=`：只查询当前策略通过的职位，每页 50 条，返回分类、技术栈、待审核数与分页；支持分类/级别筛选、`period=today` 和跨页搜索。
 - `tags=python,kubernetes`（`/api/jobs` 与 `/api/resumes` 均支持）：按技术栈筛选，多个 tag 必须同时满足；别名会归一化（k8s = Kubernetes），且精确匹配（`java` 不匹配 JavaScript）。
-- `hidden=exclude|include|only`（默认 exclude）与 `seen=unseen`：按“已隐藏”“已看过”标记筛选。
+- 只返回当前求职偏好范围内的职位（国家、级别、方向），保留期也来自求职偏好。`hidden=exclude|include|only`（默认 exclude）与 `seen=unseen`：按“已隐藏”“已看过”标记筛选。
 - `PUT /api/jobs/:id/mark`：`{ "seen": true }` 标记已看过（保留第一次时间）；`{ "hidden": true, "reason": "irrelevant|level|location|company|other" }` 隐藏，`{ "hidden": false }` 取消。标记按去重键保存，职位重新抓取后仍然有效；职位消失 60 天后清理。职位列表每条返回 `seen_at`、`hidden_at`、`hidden_reason`。
 - `GET /api/jobs/tags?<与 /api/jobs 相同的参数>`：当前筛选结果中最常见的 40 个技术栈及数量。
 - `GET /api/resumes/tags`：简历库中全部技术栈及每个的简历数。
 - `GET /api/ai/status`：返回是否配置密钥（不返回密钥）、模型、候选队列数、纽约日期的每日额度/已用/剩余/重置时间、本月请求次数及 token 用量。
 - `GET/PATCH /api/ai/settings`：读取或修改每日 AI 额度。
-- `GET/PATCH /api/ai/screening`：读取或修改粗筛条件与 AI 筛选提示词。
+- `GET/PATCH /api/ai/screening`：读取或修改粗筛条件、AI 筛选提示词和求职偏好 `profile`（`countries` 为 CN/US 的非空子集；`careerLevels` 为 internship/new_grad/junior/mid/senior 的子集，空数组表示不限级别；`categories`；`retentionDays` 1–30；`undatedLimit` 0–200），共用一个 `version`，过期版本返回 409。PATCH 不带 `profile` 时保留原值。GET 另返回 `ruleRejections`：最近 7 次同步平均每次被本地粗筛排除的数量（按 level、location、role、keyword 等原因）。
 
 ## 申请记录
 
@@ -48,5 +48,5 @@
 - `GET /api/sync/progress`：读取来源阶段、耗时、计数及错误；同步长请求用 JSON 空白心跳保持连接。
 - `GET /api/sync/runs?page=1`：分页读取同步历史。
 - `POST /api/sync/cancel`：传入 `{ "runId": 123 }` 取消指定同步。状态依次为 `running → cancelling → cancelled`，中止网络请求及后续来源，保留已入库职位；不影响下一次每小时同步。
-- `GET /api/health`：检查数据库与保留策略。
+- `GET /api/health`：检查数据库，并返回求职偏好中的保留天数 `retentionDays`。
 - `POST /mcp`：暴露 `sync_jobs` 与 `get_job_stats` 给定时云任务。

@@ -13,7 +13,7 @@ export const jobCategories = {
   solutions_architect: "Solutions Architect", forward_deployed: "Forward Deployed",
   software_engineering: "Software Engineering", related_technical: "Related Technical Roles",
 } as const;
-export const careerLevels = { internship: "Internship · 实习", new_grad: "New Grad · 应届", junior: "Junior · 初级" } as const;
+export const careerLevels = { internship: "Internship · 实习", new_grad: "New Grad · 应届", junior: "Junior · 初级", mid: "Mid-level · 中级", senior: "Senior · 资深" } as const;
 export type JobCategory = keyof typeof jobCategories;
 export type CareerLevel = keyof typeof careerLevels;
 export type JobAnalysis = {

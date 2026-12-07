@@ -55,7 +55,7 @@ export async function crawlForSync(db: D1Database, source: SourceRecord,
     response = await fetch(local.base + "/crawl", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: local.authorization },
-      body: JSON.stringify({ source, window: currentCrawlWindow(), coarse: currentScreeningRules().coarse,
+      body: JSON.stringify({ source, window: currentCrawlWindow(), coarse: currentScreeningRules().coarse, profile: currentScreeningRules().profile,
         concurrency: options.concurrency, crawlId: options.crawlId, deadlineMs: options.deadlineMs,
         postingLedger: context ? { known: [...context.known], hasSnapshot: context.hasSnapshot } : undefined }),
       signal: currentSyncSignal(),

@@ -61,7 +61,7 @@ function ApplicationList({ refreshKey, onOpen }: { refreshKey: number; onOpen: (
   const setJump = (value: string) => setJumpDraft({ page: pages.page, value });
 
   return <>
-    <p className="mt-4 max-w-2xl text-sm leading-6 text-radar-muted">{t("在全部职位中点击「＋」加入这里，记录简历、邮箱和申请进度。每条记录保留职位与 JD 快照，超过 7 天也会继续保存。")}</p>
+    <p className="mt-4 max-w-2xl text-sm leading-6 text-radar-muted">{t("在全部职位中点击「＋」加入这里，记录简历、邮箱和申请进度。每条记录保留职位与 JD 快照，原职位过期后也会继续保存。")}</p>
     <div className="my-6 grid gap-3 rounded-2xl border border-radar-line bg-white p-3 sm:grid-cols-[1fr_220px_auto]">
       <label className="filter-field"><Search size={17} /><input aria-label={t("搜索申请记录")} value={query} onChange={e => setQuery(e.target.value)} placeholder={t("搜索公司、职位或申请邮箱…")} /></label>
       <select aria-label={t("筛选申请状态")} className="source-input" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}><option value="">{t("全部状态")}</option>{Object.entries(applicationStatuses).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select>

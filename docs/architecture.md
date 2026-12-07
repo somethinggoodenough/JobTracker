@@ -77,7 +77,7 @@ src/app/api/jobs/route.ts        解析参数，调用 listJobs(getD1(), url)
 ```text
 POST /api/sync → sync/server/orchestrator.ts runSync
   ├─ run-lock.ts      建立运行记录与心跳（同一时间只能有一次同步）
-  ├─ retention.ts     7 天保留期清理
+  ├─ retention.ts     保留期清理（天数来自求职偏好）
   ├─ crawl-client.ts  内置来源交给本地抓取进程，其余在 Worker 内 crawlSource()
   │     └─ crawling/crawl-source.ts → adapters/registry.ts → 具体适配器
   ├─ ingest.ts        去重、粗筛、缓存、候选入队、写 jobs

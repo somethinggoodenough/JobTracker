@@ -29,9 +29,11 @@ test('Rules reject explicit senior, foreign-only, and missing JD, while preservi
 });
 test('Accept only supported categories, early-career levels, US/CN and verbatim JD technology evidence',()=>{
  assert.equal(parseDecision(decision,job).accepted,true);
- for(const bad of [{...decision,countries:['CA']},{...decision,careerLevel:'senior'},{...decision,categories:['marketing']},
+ for(const bad of [{...decision,countries:['CA']},{...decision,careerLevel:'principal'},{...decision,categories:['marketing']},
   {...decision,levelEvidence:'Junior engineer'}, {...decision,techStack:[{name:'Kubernetes',evidence:'Kubernetes clusters'}]}, {...decision,accepted:'true'}])assert.throws(()=>parseDecision(bad,job));
  assert.equal(parseDecision({accepted:false,reason:'级别不明确'},job).accepted,false);
+ // senior is a valid label; the default (early-career) profile rejects it instead of failing validation.
+ const senior=parseDecision({...decision,careerLevel:'senior'},job);assert.equal(senior.accepted,false);assert.match(senior.reason,/级别/);
 });
 test('Cache identity changes with model, JD, title and location',async()=>{
  const key=await classificationKey(job,config.model);assert.equal(await classificationKey({...job,canonicalUrl:'another URL'},config.model),key);

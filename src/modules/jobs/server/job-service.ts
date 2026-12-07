@@ -1,9 +1,10 @@
 import { jobQuery, pagination, todayJobCondition } from "./job-query";
 import { AI_POLICY, readAnalysis } from "@/modules/screening/domain/classification";
+import { searchProfile } from "@/modules/screening";
 
 /** One page of accepted jobs for the dashboard, with headline stats and the latest run. */
 export async function listJobs(db: D1Database, url: URL) {
-  const query = jobQuery(url);
+  const query = jobQuery(url, new Date(), await searchProfile(db));
   const count = await db.prepare(`SELECT COUNT(*) AS total FROM jobs j WHERE ${query.where}`)
     .bind(...query.bindings).first<{ total: number }>();
   const pages = pagination(count?.total ?? 0, query.page);
@@ -16,7 +17,7 @@ export async function listJobs(db: D1Database, url: URL) {
   const stats = await db.prepare(`SELECT COUNT(*) AS total, COUNT(DISTINCT company) AS companies,
     COALESCE(SUM(CASE WHEN ${todayJobCondition("?2", "?3")} THEN 1 ELSE 0 END),0) AS new_today
     FROM jobs j WHERE posted_at > ?1 AND ai_policy=?4 AND json_extract(ai_analysis,'$.accepted')=1
-      AND (?5=1 OR j.publication_verified=1 OR j.freshness<>'baseline')`)
+      AND (?5=1 OR j.publication_verified=1 OR j.freshness<>'baseline') AND ${query.scope}`)
     .bind(query.bindings[0], query.today.start, query.today.end, AI_POLICY, Number(query.includesBaseline)).first();
   const latestRun = await db.prepare("SELECT * FROM scrape_runs ORDER BY started_at DESC LIMIT 1").first();
   const pending = await db.prepare("SELECT COUNT(*) AS total FROM jobs WHERE ai_policy IS NULL OR ai_policy<>?1").bind(AI_POLICY).first<{ total: number }>();

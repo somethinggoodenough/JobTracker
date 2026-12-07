@@ -6,7 +6,7 @@ export const messages: Record<string, string> = {
   "申请记录": "Application records",
   "数据分析": "Analytics",
   "申请记录读取失败": "Could not load applications",
-  "在全部职位中点击「＋」加入这里，记录简历、邮箱和申请进度。每条记录保留职位与 JD 快照，超过 7 天也会继续保存。": "Use + on a job to track it here with your resume, email, and progress. The job and its description are saved with the application after the original listing expires.",
+  "在全部职位中点击「＋」加入这里，记录简历、邮箱和申请进度。每条记录保留职位与 JD 快照，原职位过期后也会继续保存。": "Use + on a job to track it here with your resume, email, and progress. The job and its description are saved with the application after the original listing expires.",
   "搜索申请记录": "Search applications",
   "搜索公司、职位或申请邮箱…": "Search companies, roles, or application emails…",
   "筛选申请状态": "Filter by application status",

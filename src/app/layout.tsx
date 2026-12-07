@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "求职雷达 · Job Radar",
-  description: "每小时聚合、去重并保留最近 7 天职位信息。",
+  description: "每小时聚合、去重并按保留期整理职位信息。",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

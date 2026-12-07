@@ -18,7 +18,12 @@ export function claimCandidate(db: D1Database, runId: number, now = new Date().t
 // Stale queue entries are skipped, not rejected as ineligible jobs: approved
 // historical records must keep their original seven-day retention.
 export async function reviewCurrentCandidate(classifier: ReturnType<typeof createJobClassifier>, job: JobRecord) {
-  if (!isCrawlCandidate(job.postedAt, job.dateKind)) { classifier.metrics.ruleRejected++; return null; }
+  if (!isCrawlCandidate(job.postedAt, job.dateKind)) {
+    classifier.metrics.ruleRejected++;
+    const reasons = classifier.metrics.ruleReasons;
+    if (reasons) reasons.stale = (reasons.stale ?? 0) + 1;
+    return null;
+  }
   return classifier.evaluate(job);
 }
 export async function candidateWrite(db: D1Database, source: SourceRecord, job: JobRecord, url: string, dedupe: string,

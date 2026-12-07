@@ -5,6 +5,7 @@ import { JobsPage } from "@/modules/jobs/ui/jobs-page";
 import type { JobFilters } from "@/modules/jobs/ui/filters";
 import { ApplicationTracker } from "@/modules/applications/ui/application-tracker";
 import AiFilterPanel from "@/modules/screening/ui/ai-filter-panel";
+import SearchProfileSettings from "@/modules/screening/ui/search-profile-settings";
 import { SourcesPage } from "@/modules/sources/ui/sources-page";
 import { HistoryPanel } from "@/modules/sync/ui/history-panel";
 import { useDashboard } from "./dashboard-context";
@@ -34,4 +35,9 @@ export function ScreeningView() {
 export function RunsView() {
   const d = useDashboard();
   return <HistoryPanel active={d.runActive} status={d.runStatus} />;
+}
+
+export function ProfileView() {
+  const d = useDashboard();
+  return <SearchProfileSettings syncing={d.isSyncing} />;
 }

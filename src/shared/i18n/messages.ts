@@ -45,7 +45,7 @@ export const messages: Record<string, string> = {
   "每天的新机会": "New opportunities daily",
   "已知日期抓当天": "Dated jobs published today",
   "未知日期前 50 条": "First 50 undated jobs",
-  "保留 7 天 · 纽约日期": "7-day retention · New York time",
+  "过期自动清理 · 纽约日期": "Expired jobs are removed · New York time",
   "分页": "Pagination",
   "上一页": "Previous",
   "前往第 {0} 页": "Go to page {0}",

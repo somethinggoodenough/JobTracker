@@ -71,6 +71,6 @@ export function SyncProgressPanel({ progress, syncing, error }: { progress: Sync
     {syncing && !active.length && <p className="mt-3 text-sm text-radar-muted">{t("正在准备同步或汇总结果…")}</p>}
     {active.length > 0 && <ul className="mt-3">{active.map(sourceRow)}</ul>}
     {rows.length > 0 && <details className="mt-3"><summary className="cursor-pointer text-sm text-radar-accent-ink">{t("查看全部来源（含等待、耗时和失败原因）")}</summary><ul className="mt-2 max-h-96 overflow-y-auto">{rows.map(sourceRow)}</ul></details>}
-    <p className="mt-3 text-xs text-radar-subtle">{t("已知发布日期只抓纽约当天；未知日期每个来源前 50 条。先粗筛、去重和复用缓存；每日 AI 额度可自行设置，超额候选排队，正式职位与候选均保留 7 天。")}</p>
+    <p className="mt-3 text-xs text-radar-subtle">{t("已知发布日期只抓纽约当天；未知日期每个来源取前若干条。先粗筛、去重和复用缓存；每日 AI 额度可自行设置，超额候选排队。数量上限和保留天数在“求职偏好”中设置。")}</p>
   </section>;
 }

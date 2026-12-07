@@ -1,10 +1,11 @@
 import { getD1 } from "@/platform/cloudflare/bindings";
 import { DEFAULT_SCREENING } from "@/modules/screening/domain/defaults";
-import { saveScreeningSettings, screeningSettings, ScreeningConflictError, ScreeningInputError } from "@/modules/screening";
+import { recentRuleRejections, saveScreeningSettings, screeningSettings, ScreeningConflictError, ScreeningInputError } from "@/modules/screening";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 export async function GET() {
-  return Response.json({ settings: await screeningSettings(getD1()), defaults: DEFAULT_SCREENING }, { headers });
+  const db = getD1();
+  return Response.json({ settings: await screeningSettings(db), defaults: DEFAULT_SCREENING, ruleRejections: await recentRuleRejections(db) }, { headers });
 }
 export async function PATCH(request: Request) {
   try {

@@ -1,6 +1,7 @@
 import { AI_POLICY } from "@/modules/screening/domain/classification";
 import { techTags } from "@/shared/lib/tech-tags";
 import { jobQuery } from "./job-query";
+import { searchProfile } from "@/modules/screening";
 
 const ROWS_PER_INSERT = 30; // 3 bindings per row; D1 allows 100 per statement
 
@@ -30,7 +31,7 @@ export async function refreshJobTags(db: D1Database) {
 
 /** Most common tags among the jobs matching the current filters (tag filters included). */
 export async function jobTagFacets(db: D1Database, url: URL) {
-  const query = jobQuery(url);
+  const query = jobQuery(url, new Date(), await searchProfile(db));
   const { results } = await db.prepare(`SELECT jt.tag_key AS key, MIN(jt.label) AS label, COUNT(*) AS count
     FROM job_tags jt JOIN jobs j ON j.id=jt.job_id WHERE ${query.where}
     GROUP BY jt.tag_key ORDER BY count DESC, label LIMIT 40`).bind(...query.bindings).all<{ key: string; label: string; count: number }>();

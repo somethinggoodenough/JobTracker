@@ -2,6 +2,7 @@ import { AI_POLICY, careerLevels, jobCategories } from "@/modules/screening/doma
 import { companyCountries } from "@/modules/catalog";
 import { dayWindow } from "@/modules/crawling";
 import { parseTagFilter } from "@/shared/lib/tech-tags";
+import { DEFAULT_PROFILE, allCategories, profileScope, retentionCutoff, type SearchProfile } from "@/modules/screening/domain/profile";
 
 export const JOBS_PAGE_SIZE = 50;
 export const DEFAULT_FRESHNESS = "published,new,uncertain";
@@ -16,11 +17,26 @@ const companyNames = {
 };
 const classifiedNames = JSON.stringify([...new Set([...companyCountries.CN, ...companyCountries.US].map(name => name.toLowerCase()))]);
 
-export function jobQuery(url: URL, now = new Date()) {
+/**
+ * Jobs outside the current search profile stay stored (a wider profile shows them again)
+ * but are not listed. Values come from validated enums, so they are inlined.
+ */
+export function profileScopeCondition(profile: SearchProfile) {
+  const list = (values: readonly string[]) => values.map(value => `'${value}'`).join(",");
+  if (!profileScope(profile)) return "1=1";
+  const parts: string[] = [];
+  if (profile.countries.length < 2) parts.push(`EXISTS (SELECT 1 FROM json_each(j.ai_analysis,'$.countries') WHERE value IN (${list(profile.countries)}))`);
+  if (profile.careerLevels.length) parts.push(`json_extract(j.ai_analysis,'$.careerLevel') IN (${list(profile.careerLevels)})`);
+  if (!allCategories(profile)) parts.push(`EXISTS (SELECT 1 FROM json_each(j.ai_analysis,'$.categories') WHERE value IN (${list(profile.categories)}))`);
+  return parts.length ? parts.join(" AND ") : "1=1";
+}
+
+export function jobQuery(url: URL, now = new Date(), profile: SearchProfile = DEFAULT_PROFILE) {
   const raw = url.searchParams.get("page") ?? "1";
   const page = /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Math.max(1, Number(raw)) : 1;
-  const conditions = ["j.posted_at > ?1", `j.ai_policy='${AI_POLICY}' AND json_extract(j.ai_analysis,'$.accepted')=1`];
-  const bindings: (string | number)[] = [new Date(now.getTime() - 7 * 86400000).toISOString()];
+  const scope = profileScopeCondition(profile);
+  const conditions = ["j.posted_at > ?1", `j.ai_policy='${AI_POLICY}' AND json_extract(j.ai_analysis,'$.accepted')=1`, scope];
+  const bindings: (string | number)[] = [new Date(retentionCutoff(profile, now.getTime())).toISOString()];
   const today = dayWindow(now);
   const freshness = [...new Set((url.searchParams.get("freshness") ?? DEFAULT_FRESHNESS).split(",").map(key => key.trim()))];
   if (freshness.length < 1 || freshness.some(key => !freshnessLevels.has(key))) conditions.push("0=1");
@@ -77,7 +93,7 @@ export function jobQuery(url: URL, now = new Date()) {
     bindings.push(key);
     conditions.push(`EXISTS (SELECT 1 FROM job_tags jt WHERE jt.job_id=j.id AND jt.tag_key=?${bindings.length})`);
   }
-  return { page, pageSize: JOBS_PAGE_SIZE, where: conditions.join(" AND "), bindings, today, includesBaseline: freshness.includes("baseline") };
+  return { page, pageSize: JOBS_PAGE_SIZE, where: conditions.join(" AND "), bindings, today, includesBaseline: freshness.includes("baseline"), scope };
 }
 export function pagination(total: number, requestedPage: number) {
   const totalPages = Math.max(1, Math.ceil(total / JOBS_PAGE_SIZE)), page = Math.min(requestedPage, totalPages);

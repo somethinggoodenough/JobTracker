@@ -62,7 +62,7 @@ export const messages: Record<string, string> = {
   "。正在重试，下方为最后一次读取结果。": ". Retrying. Showing the last available results.",
   "正在准备同步或汇总结果…": "Preparing sync or totaling results…",
   "查看全部来源（含等待、耗时和失败原因）": "View all sources, timings, and failures",
-  "已知发布日期只抓纽约当天；未知日期每个来源前 50 条。先粗筛、去重和复用缓存；每日 AI 额度可自行设置，超额候选排队，正式职位与候选均保留 7 天。": "Dated jobs are collected for the current New York day. Up to 50 undated jobs are checked per source. Screening and cache checks happen before AI review. Candidates beyond the daily limit are queued. Jobs and candidates expire after 7 days.",
+  "已知发布日期只抓纽约当天；未知日期每个来源取前若干条。先粗筛、去重和复用缓存；每日 AI 额度可自行设置，超额候选排队。数量上限和保留天数在“求职偏好”中设置。": "Dated jobs are collected for the current New York day; a set number of undated jobs is checked per source. Screening and cache checks happen before AI review. Candidates beyond the daily limit are queued. Limits and retention are set in Search preferences.",
   "候选队列与每日模型额度": "Candidate queue and daily AI budget",
   "已有职位 AI 筛选": "AI screening of existing jobs",
   "{0} / {1} 个来源 · {2}% · 耗时 {3}": "{0} of {1} sources · {2}% · Elapsed {3}",

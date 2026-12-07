@@ -10,17 +10,16 @@ import { failedSourceSnapshots, recoverStaleSync } from "./lifecycle";
 import { runControl, startRun } from "./run-lock";
 import { purgeExpired } from "./retention";
 import { type JobRecord, type SourceRecord, dayWindow, withCrawlWindow, crawlMetrics, requestLimiter, LOCAL_CRAWLER_CAPACITY, isWorkdayHost, readWorkdayCooldown, saveWorkdayCooldown, WORKDAY_REQUEST_GAP_MS, WorkdayRateLimitError, backfillPostingLedger, ledger, readPostingLedger, savePostingSnapshot } from "@/modules/crawling";
-import { createJobClassifier, deepseekConfig, reviewStoredJobs, DailyModelLimit, claimCandidate, reviewCurrentCandidate, type ClaimedCandidate, screeningSettings, withScreeningRules } from "@/modules/screening";
+import { createJobClassifier, deepseekConfig, reviewStoredJobs, DailyModelLimit, claimCandidate, reviewCurrentCandidate, type ClaimedCandidate, screeningSettings, withScreeningRules, effectiveRules, retentionCutoff, currentProfile } from "@/modules/screening";
 import { refreshJobTags } from "@/modules/jobs";
 
-const DAY = 86_400_000;
 type SyncOptions = { reviewOnly?: boolean; signal?: AbortSignal };
 
 export async function runSync(options: SyncOptions = {}, crawl = crawlForSync): Promise<SyncSummary> {
   options.signal?.throwIfAborted();
   const db = getD1();
   const settings = await screeningSettings(db);
-  return withScreeningRules(settings, () => runSyncWithSettings(options, crawl));
+  return withScreeningRules(effectiveRules(settings), () => runSyncWithSettings(options, crawl));
 }
 async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForSync): Promise<SyncSummary> {
   const db = getD1();
@@ -29,7 +28,7 @@ async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForS
   const startedAt = Date.now();
   const now = new Date(startedAt).toISOString();
   const runDeadline = startedAt + tuning.runTimeoutMs;
-  const cutoff = startedAt - 7 * DAY;
+  const cutoff = retentionCutoff(currentProfile(), startedAt);
   const sources = await db.prepare("SELECT id, name, url, adapter FROM sources WHERE enabled = 1 AND paused = 0 ORDER BY id")
     .all<SourceRecord>();
   if (options.reviewOnly) sources.results = [];
@@ -304,7 +303,7 @@ async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForS
             if (!current || current.content_hash !== next.content_hash || current.payload_json !== next.payload_json) return;
             if (decision === null) queueRejected++;
             else {
-              const result = await upsertJob(db, current, job, new Date().toISOString(), Date.now() - 7 * DAY,
+              const result = await upsertJob(db, current, job, new Date().toISOString(), retentionCutoff(currentProfile(), Date.now()),
                 classifier, config.model, decision, next.first_seen_at, true);
               throwIfSyncCancelled();
               if (result.state === "added") { added++; queueAdded++; }
@@ -376,10 +375,10 @@ async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForS
   const [ended] = await db.batch<{ status: SyncSummary["status"] }>([
     db.prepare(`UPDATE scrape_runs SET status=CASE WHEN status='cancelling' THEN 'cancelled' ELSE ?1 END, finished_at=?2, sources_succeeded=?3,
       jobs_seen=?4, jobs_added=?5, jobs_updated=?6, error_summary=?7, jobs_deleted=?8,
-      jobs_queued=?10,ai_rule_rejected=?11,ai_cache_hits=?12,ai_requests=?13
+      jobs_queued=?10,ai_rule_rejected=?11,ai_cache_hits=?12,ai_requests=?13,rule_rejections_json=?14
       WHERE id=?9 AND status IN ('running','cancelling') RETURNING status`)
       .bind(status, queueEnd, succeeded, seen, added, updated, errors.join("\n").slice(0, 4000) || null, purged, runId,
-        queueCount, classifier.metrics.ruleRejected, classifier.metrics.cacheHits, classifier.metrics.requests),
+        queueCount, classifier.metrics.ruleRejected, classifier.metrics.cacheHits, classifier.metrics.requests, JSON.stringify(classifier.metrics.ruleReasons)),
     failedSourceSnapshots(db, runId, queueEnd),
     db.prepare(`UPDATE scrape_source_progress SET
       stage=CASE WHEN (SELECT status FROM scrape_runs WHERE id=?1)='cancelled' THEN 'cancelled' ELSE ?2 END,

@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { DeadlineError, withDeadline } from "@/shared/lib/deadline";
 import { withSyncSignal } from "@/shared/lib/cancellation";
 import { executeCrawl, isBuiltInBoard, requestLimiter, crawlMetrics, LOCAL_CRAWLER_CAPACITY, type CrawlMetrics, withCrawlWindow, ledger, postingContext, type SourceRecord } from "@/modules/crawling";
-import { withScreeningRules } from "@/modules/screening";
+import { readProfile, withScreeningRules } from "@/modules/screening";
 
 // Same table as migration 0011 (crawl_details), kept in a separate SQLite file because
 // this process cannot reach the Worker's D1 database.
@@ -130,7 +130,7 @@ export function createLocalCrawler({ key, filename, execute = executeCrawl, allo
         if (bytes > 1024 * 1024) { send(413, { error: "Local crawler request too large" }); return; }
         chunks.push(chunk);
       }
-      const { source, window, coarse, concurrency, crawlId, deadlineMs, postingLedger } = JSON.parse(Buffer.concat(chunks, bytes).toString("utf8"));
+      const { source, window, coarse, profile, concurrency, crawlId, deadlineMs, postingLedger } = JSON.parse(Buffer.concat(chunks, bytes).toString("utf8"));
       if (!validId.test(crawlId) || !Number.isSafeInteger(deadlineMs) || !allow(source)) throw new Error("Invalid local crawl request");
       runId = crawlId.split(":")[0] as string;
       const usage = health(runId);
@@ -152,7 +152,7 @@ export function createLocalCrawler({ key, filename, execute = executeCrawl, allo
       const context = postingContext(postingLedger?.known, postingLedger?.hasSnapshot);
       const runCrawl = () => execute(store.db, source, { metrics: crawlState, limit: requestLimit });
       const jobs = await withCrawlWindow(window, () => withDeadline("本地来源抓取", deadline, controller.signal, signal =>
-        withSyncSignal(signal, () => withScreeningRules({ coarse, aiPrompt: "" }, () =>
+        withSyncSignal(signal, () => withScreeningRules({ coarse, aiPrompt: "", profile: readProfile(profile ? JSON.stringify(profile) : null) }, () =>
           postingLedger ? ledger.run(context, runCrawl) : runCrawl()))));
       const { observed, rowsSeen, pages, scanComplete, untracked } = context;
       send(200, { jobs, warnings: jobs.warnings, metrics, heapPeakMb: health(runId).heapPeakMb,
