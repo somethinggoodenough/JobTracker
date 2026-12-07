@@ -94,10 +94,10 @@
 ## 重跑
 
 ```powershell
-node scripts/update-expanded-registry.mjs
+node --import tsx tools/sources/update-expanded-registry.mjs
 npm run test:adapters
 npm run verify:expanded
-node scripts/report-expanded-sources.mjs
+node --import tsx tools/sources/report-expanded-sources.mjs
 ```
 
 验证脚本会导入默认来源并逐一调用本地验证 API，不触发同步。原有来源 ID、职位、申请和简历保留。完整机器结果在忽略提交的 outputs/expanded-worker-verification.json；文档中的状态是上述时间点的观测结果。

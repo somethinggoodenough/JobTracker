@@ -1,6 +1,6 @@
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 const previous=JSON.parse(readFileSync('outputs/source-verification.json','utf8'));
-const registry=JSON.parse(readFileSync('data/source-registry.json','utf8'));
+const registry=JSON.parse(readFileSync('src/modules/catalog/data/source-registry.json','utf8'));
 const official={
  'Groq':'https://groq.com/careers/', 'Hebbia':'https://www.hebbia.com/careers',
  'Hippocratic AI':'https://www.hippocraticai.com/careers', 'Imbue':'https://imbue.com/careers/',

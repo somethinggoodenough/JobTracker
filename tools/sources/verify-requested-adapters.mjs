@@ -1,7 +1,7 @@
 import fs from 'node:fs';
-import { crawlSource } from '../src/modules/crawling/crawl-source.ts';
+import { crawlSource } from '../../src/modules/crawling/crawl-source.ts';
 
-const profiles=JSON.parse(fs.readFileSync('data/company-adapters.json','utf8'));
+const profiles=JSON.parse(fs.readFileSync('src/modules/catalog/data/company-profiles.json','utf8'));
 const requested=JSON.parse(fs.readFileSync('outputs/requested-adapter-audit.json','utf8')).sources;
 const selected=requested.filter(s=>profiles.some(p=>p.name===s.name)&&(!process.argv[2]||process.argv.slice(2).includes(String(s.i))));
 let cursor=0;const results=[];

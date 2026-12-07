@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { estimateAiCost } from "@/modules/screening/domain/cost";
 import AiBudgetSettings, { type DailyBudget } from "./ai-budget-settings";
 import ScreeningSettingsEditor from "./screening-settings";
-import { useLanguage } from "../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 type Usage = { model: string; calls: number; prompt_tokens: number; completion_tokens: number; cached_tokens: number };
 type Status = { configured: boolean; model: string; pendingReview: number; pendingCandidates: number; usage: Usage[];
   dailyBudget: DailyBudget; latestScreening: { id: number; ai_rule_rejected: number; ai_cache_hits: number; ai_requests: number } | null };

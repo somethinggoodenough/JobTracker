@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
-import { superviseLocalCrawler } from "../../tools/dev/local-crawler-supervisor.mjs";
+import { superviseLocalCrawler } from "../dev/local-crawler-supervisor.mjs";
 import { createLocalCrawler } from "../../src/entrypoints/local-crawler.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));

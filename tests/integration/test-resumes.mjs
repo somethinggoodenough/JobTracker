@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {startBrowser} from '../../scripts/cdp-browser.mjs';
+import {startBrowser} from '../support/cdp-browser.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {samplePdf} from '../fixtures/resume-pdf.mjs';

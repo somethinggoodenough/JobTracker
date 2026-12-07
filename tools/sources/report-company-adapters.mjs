@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 const base=process.argv[2]||'http://127.0.0.1:4173';
-const registry=JSON.parse(fs.readFileSync('data/source-registry.json','utf8'));
-const profiles=JSON.parse(fs.readFileSync('data/company-adapters.json','utf8'));
+const registry=JSON.parse(fs.readFileSync('src/modules/catalog/data/source-registry.json','utf8'));
+const profiles=JSON.parse(fs.readFileSync('src/modules/catalog/data/company-profiles.json','utf8'));
 const audit=JSON.parse(fs.readFileSync('outputs/company-adapter-audit.json','utf8'));
 const previous=JSON.parse(fs.readFileSync('outputs/source-verification.json','utf8'));
 const runtime=JSON.parse(fs.readFileSync('outputs/company-adapter-runtime.json','utf8'));

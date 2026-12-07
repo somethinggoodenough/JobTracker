@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { currentSyncSignal, syncDelay, withSyncSignal } from "../../../shared/lib/cancellation";
+import { currentSyncSignal, syncDelay, withSyncSignal } from "@/shared/lib/cancellation";
 import { isWorkdayHost, WORKDAY_REQUEST_GAP_MS, WorkdayRateLimitError, type WorkdayRateLimit } from "./workday-rate-limit";
 
 export type CrawlRequest = { address: string; startedAt: string; finishedAt: string | null };

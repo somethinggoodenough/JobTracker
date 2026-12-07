@@ -1,5 +1,5 @@
-import { AI_POLICY, careerLevels, jobCategories } from "../../screening/domain/classification";
-import companyCountries from "../../../../data/company-countries.json";
+import { AI_POLICY, careerLevels, jobCategories } from "@/modules/screening/domain/classification";
+import { companyCountries } from "@/modules/catalog";
 import { dayWindow } from "@/modules/crawling";
 
 export const JOBS_PAGE_SIZE = 50;

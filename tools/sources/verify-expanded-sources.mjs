@@ -1,13 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import expandedTargets from '../data/expanded-adapter-targets.json' with { type: 'json' };
-import screeningTargets from '../data/screening-source-targets.json' with { type: 'json' };
+import expandedTargets from './targets/expanded-adapter-targets.json' with { type: 'json' };
+import screeningTargets from './targets/screening-source-targets.json' with { type: 'json' };
 const nodeMode = process.argv.includes('--node');
 const screening = process.argv.includes('--screening');
 const targets = screening ? screeningTargets : expandedTargets;
 const filter = process.argv.find(arg => arg.startsWith('--only='))?.slice(7).split(',');
 const selected = targets.filter(t => !filter || filter.includes(t.adapter) || filter.includes(t.name));
 const base = 'http://127.0.0.1:4173';
-const { crawlSource } = nodeMode ? await import('../src/modules/crawling/crawl-source.ts') : {};
+const { crawlSource } = nodeMode ? await import('../../src/modules/crawling/crawl-source.ts') : {};
 if (!nodeMode) {
   const r = await fetch(`${base}/api/sources/import-registry`, { method: 'POST' });
   if (!r.ok) throw new Error(await r.text());

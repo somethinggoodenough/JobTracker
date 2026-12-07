@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import registry from "../data/source-registry.json" with { type: "json" };
+import registry from "../../src/modules/catalog/data/source-registry.json" with { type: "json" };
 
 const baseUrl = process.argv[2] ?? "http://127.0.0.1:4173";
 const providerNames = new Set(registry.filter((item) => item.kind === "provider").map((item) => item.name));

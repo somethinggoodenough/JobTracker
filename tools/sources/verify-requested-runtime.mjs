@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173';
-const requested=JSON.parse(fs.readFileSync('data/requested-adapters.json','utf8'));
+const requested=JSON.parse(fs.readFileSync('tools/sources/targets/requested-adapters.json','utf8'));
 const match=name=>requested.some(n=>name.toLowerCase().includes(n.toLowerCase()));
 const get=async path=>{const r=await fetch(base+path);if(!r.ok)throw new Error(`${path}: HTTP ${r.status}`);return r.json();};
 const before=await get('/api/jobs'),aiBefore=await get('/api/ai/status');

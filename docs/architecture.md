@@ -1,77 +1,132 @@
-# 系统设计
+# 架构说明
+
+本文说明代码如何组织、各部分可以依赖谁，以及加功能时改哪里。职位的抓取、去重、保留和筛选规则见 [职位流水线](design/job-pipeline.md)。
+
+## 总览
+
+模块化单体（[ADR 0001](adr/0001-modular-monolith.md)）：一个 npm 包，一个 Cloudflare Worker，加上两个本地 Node 进程。业务代码按功能分模块，模块之间的依赖由 ESLint 检查。
 
 ```text
-本地每小时调度器（或 Sites 每小时云任务）
-        │ 调用 /api/sync（或 sync_jobs MCP tool）
-        ▼
-抓取服务 ── ATS 通用适配器 + 公司专用适配器
-        │ 规范化、发布日期过滤、去重、规则预筛与 DeepSeek 入库判断
-        ▼
-本地 SQLite / 托管 Cloudflare D1
-  ├─ sources       招聘来源与健康状态
-  ├─ jobs          结构化职位与完整 JD
-  ├─ scrape_runs   每次同步的审计日志
-  ├─ scrape_source_progress  每个来源的实时进度
-  ├─ applications  申请资料与独立保存的职位快照
-  ├─ application_events  申请状态时间线
-  ├─ resumes       简历名称、目标岗位、创建时间、技术栈、正文与 PDF 元信息
-  ├─ job_evaluations  内容指纹与 AI 筛选结果缓存
-  └─ ai_usage  模型 token 用量（不含密钥或提示词）
-        │
-        ▼
-Next/Vinext API ── React 职位看板
+src/
+├── app/            路由层：页面、API 路由、仪表盘外壳。不放业务逻辑和 SQL
+├── modules/        业务模块（下表）
+├── platform/       运行时适配：Worker env、D1/R2、配置、HTTP 错误映射
+├── shared/         与业务无关：UI 基础组件、i18n、取消/超时等工具
+└── entrypoints/    三个进程入口
+db/                 schema.ts 与 migrations/
+tests/              单元测试（*.test.mjs）、integration/、smoke/
+tools/              dev/（本地启动）、db/（迁移）、sources/（来源维护）、maintenance/、repro/
 ```
 
-PDF 文件保存在 R2 对象存储；本地部署时由 Wrangler 写入 `.wrangler/state/v3/r2/`，无需云账号。
+## 三个进程
 
-### 去重
+| 入口 | 运行环境 | 作用 |
+| --- | --- | --- |
+| `src/entrypoints/worker.ts` | Cloudflare Worker（本地由 wrangler 运行） | 网站与 API。每个请求先把 Worker env 交给 `platform/cloudflare/env.ts` |
+| `src/entrypoints/local-crawler.ts` | Node（`tools/dev/local-crawler-supervisor.mjs` 启动、健康检查、自动重启） | 执行目录内置来源的抓取，详情缓存在 `.wrangler/state/crawl-details.sqlite` |
+| `src/entrypoints/scheduler.ts` | Node（`npm run scheduler`） | 每小时 `POST /api/sync` |
 
-1. `source_external_key`：来源 ID + ATS 的稳定职位 ID，阻止同一来源重复抓取。
-2. `canonical_url`：移除 hash 和常见跟踪参数后的规范 URL，合并不同入口指向的同一职位。
-3. `dedupe_key`：对公司、标题、地点、部门、雇佣类型的规范化组合做 SHA-256，合并跨网站转载。
+`npm start` 运行 `tools/dev/start-local.mjs`：启动抓取进程，再用 wrangler 启动 Worker，并把抓取进程的端口和密钥作为 Worker 变量传入。
 
-三列都有数据库唯一索引，因此重复请求、手动同步与定时同步都是幂等的。同步还使用 30 分钟运行锁，避免两个抓取任务同时写入。
+## 模块
 
-### 7 天保留规则
+每个模块的结构相同：
 
-每次同步开始时执行：
+| 目录 | 内容 | 可被谁使用 |
+| --- | --- | --- |
+| `domain/` | 纯类型与纯函数，无 IO，浏览器也能运行 | 任何地方，包括其他模块和 UI |
+| `server/` 等 | 读写 D1、调用外部服务（`server/`、`rules/`、`budget/`、`llm/`、`engine/`、`adapters/`） | 只在本模块内 |
+| `ui/` | React 客户端组件、`messages.ts`（本模块的英文词条） | app 层和其他模块的 UI |
+| `index.ts` | 服务端公开 API | 路由、其他模块的服务端代码；UI 只能从这里引入类型 |
 
-```sql
-DELETE FROM jobs WHERE posted_at <= 当前 UTC 时间 - 7 天;
+| 模块 | 负责 | 允许依赖 |
+| --- | --- | --- |
+| `catalog` | 静态参考数据：来源目录、公司抓取配置、公司所属国家（`data/*.json`） | — |
+| `crawling` | 从外部网站取得 `JobRecord[]`：46 个适配器、URL 识别、发布日期窗口、无日期职位台账、详情缓存、限流 | catalog |
+| `screening` | 粗筛规则、AI 分类与引文校验、候选队列、每日额度、费用、筛选设置、LLM 供应商 | crawling、catalog |
+| `jobs` | 读取已通过的职位：查询、分页、统计 | crawling、screening、catalog |
+| `sources` | 来源增删、验证、从目录导入 | crawling、catalog、sync |
+| `sync` | 一次同步的编排：运行锁、保留期清理、逐来源抓取、入库（`ingest.ts`）、候选审核、进度与历史、取消 | crawling、screening、jobs、catalog、sources |
+| `applications` | 申请记录、状态时间线、职位与简历快照、申请分析 | jobs、resumes、screening |
+| `resumes` | 简历库、PDF 存取 | — |
+
+依赖表写在 `eslint.config.mjs` 的 `allowedDependencies`，新增模块时必须加一行，否则 lint 直接报错。
+
+## 依赖规则（`npm run lint` 强制）
+
+- 跨模块只能用 `@/modules/<name>`（index）、`@/modules/<name>/domain/...`，或从 UI 引用 `@/modules/<name>/ui/...`。
+- 模块不能引用 `@/app`。app 层需要的数据通过 props 或参数传进模块（例如 `JobsPage` 的 props）。
+- `domain/` 只能引用其他模块的 `domain/`，不能引用 `@/platform` 或 `node:*`。
+- `shared/` 是最底层，不能引用模块、platform 或 app。唯一的 `node:` 例外是 `node:async_hooks`。
+- UI（`ui/` 与 `src/app/**/*.tsx`）只能从模块 index 引入类型，不能引入 `server/` 等服务端目录或 `@/platform`。这样服务端代码不会被打进浏览器包。
+- 只有 `platform/cloudflare/wait-until.ts` 可以 `import "cloudflare:workers"`。其余代码通过 `platform/cloudflare/env.ts` 读取 Worker env，所以每个模块都能在 Node 中加载：本地抓取进程和测试都依赖这一点。
+- 跨目录两级以上的相对路径一律改用 `@/...`。
+
+## 一次请求
+
+```text
+src/app/api/jobs/route.ts        解析参数，调用 listJobs(getD1(), url)
+  → @/modules/jobs (index)
+  → jobs/server/job-service.ts   SQL 只在 server/ 中
+  ← 返回数据；预期内的失败抛 AppError(status, message)
+  → platform/http/handle.ts      AppError → JSON 错误与状态码
 ```
 
-有发布日期的职位仅抓取 `America/New_York` 时区当天 00:00 至次日 00:00 的记录，不是滚动 24 小时；夏令时切换日正确处理为 23/25 小时。对于无日期职位，每个来源按列表顺序最多选取 50 条新遇到的职位获取详情，名额跨分页共享。来源没有日期时不保证这 50 条是最近发布的职位。
+## 一次同步
 
-日期未知或只提供更新时间的职位标注“发布日期未知”，`publication_verified=0`，使用首次发现时间计算 7 天保留期；通过来源快照确认新出现的职位会计入「今日新增」。`job_discoveries` 保存规范 URL/指纹的散列与首次发现时间，保证反复抓取不续期，清理后也不会因为原职位还在列表前 50 条而重新变成“新职位”。申请记录独立保存。
+```text
+POST /api/sync → sync/server/orchestrator.ts runSync
+  ├─ run-lock.ts      建立运行记录与心跳（同一时间只能有一次同步）
+  ├─ retention.ts     7 天保留期清理
+  ├─ crawl-client.ts  内置来源交给本地抓取进程，其余在 Worker 内 crawlSource()
+  │     └─ crawling/crawl-source.ts → adapters/registry.ts → 具体适配器
+  ├─ ingest.ts        去重、粗筛、缓存、候选入队、写 jobs
+  └─ screening        AI 分类（llm/provider.ts → llm/deepseek.ts），受每日额度限制
+```
 
-## 数据存储
+## 扩展点
 
-本地部署的结构化数据存储在 `.wrangler/state/` 下的 SQLite 数据库，托管部署时使用 Cloudflare D1。职位数据不放在浏览器 LocalStorage。D1 绑定名为 `DB`，schema 在 `db/schema.ts`，迁移在 `drizzle/`。
+### 新增一个招聘来源适配器
 
-点击职位卡片「＋」可创建申请记录，保存简历名称/版本/链接、邮箱、申请时间、状态及状态时间；简历字段是文字，不上传文件。公司、标题、链接和 JD 保存为快照，原职位过期或来源删除不影响记录。`applications` 使用规范 URL 和职位指纹唯一索引避免重复；`application_events` 记录状态变化，修改当前状态的时间会修正最新事件。修改使用版本号检查，防止多窗口覆盖；申请记录仅由用户主动移除。时间按本机时区显示，以 UTC 存库。
+1. 新建 `src/modules/crawling/adapters/<ats|company>/<name>.ts`，导出 `adapter = defineAdapter({ id, match?, fetchUrl?, crawl })`。
+   - `id` 会存进 `sources.adapter`，发布后不能改名。
+   - 只能通过特定 URL 识别的来源写 `match`。
+   - 公司专用适配器通过 `ctx.account` 拿到目录中的租户参数。
+2. 在 `adapters/registry.ts` 的数组里加一行。数组顺序就是 URL 自动识别的优先级。
+3. 在 `tests/` 加测试，用 `globalThis.fetch` mock 返回录制的响应。
+4. 在 `src/modules/catalog/data/` 的来源目录和公司配置里加条目。`tests/catalog.test.mjs` 会检查适配器 ID 是否存在。
+5. 启动本地网站后，在「招聘来源」页点验证，或运行 `tools/sources/` 下的验证脚本。
 
-“申请资料与进度”也可以从简历库选择简历，支持搜索、翻页和刷新，保留原文字作为补充说明。申请保存 `resume_id` 和服务器生成的 `resume_snapshot`（名称、版本、目标岗位、创建时间、技术栈、PDF 文件名），不额外复制简历正文或 PDF；简历库后续修改、删除不会改写已保存的申请记录。切换简历时核验库中版本并在写入时再次检查，过期选择返回 409，已删除选择返回 400。单独编辑申请状态或邮箱时沿用已保存版本，取消选择后补充说明仍保留。申请列表显示所用名称与版本。
+`tests/adapter-baseline.test.mjs` 锁定了已有适配器 ID 和 234 个目录 URL 的识别结果。新增适配器后，把新 ID 加进 `tests/fixtures/adapter-baseline.json`。
 
-左侧“简历管理”（`/resumes`）支持新增、查看、编辑、搜索和删除简历，每页 12 份。每份记录包含名称、为哪个岗位准备、简短说明、创建时间、技术栈标签，以及可选的纯文本正文。时间按纽约时区填写和显示，以 UTC 存储；技术栈忽略大小写去重。独立的 `resumes` 表保存在同一个本地 SQLite 数据库中，不受职位 7 天清理影响，不调用 AI。列表不返回正文，只有打开编辑时读取；更新与删除使用版本检查，防止多窗口覆盖。申请记录中的简历文字仍可独立填写。备份简历时备份 `.wrangler/state/`，简历数据不会提交 Git。集成验证：`npm run test:resumes`（需先启动本地网站）。
+### 新增一个 LLM 供应商
 
-新建/编辑简历可上传一个最大 10 MB 的 PDF，支持保存前预览、保存后内嵌预览、新窗口查看、下载、替换与移除。选中的文件在点击保存后才持久化，取消编辑保留原文件。元信息与文件引用在一次数据库写入中保存；每次替换使用独立对象键，版本冲突不会覆盖已保存文件。替换、移除或删除简历会清理旧 PDF。接口按扩展名、MIME、PDF 文件头和结束标记校验，并限制实际上传流大小。预览接口支持字节范围，响应禁止缓存；上传文件不会送往 AI 或第三方解析服务。备份需同时包含 `.wrangler/state/v3/d1/` 与 `.wrangler/state/v3/r2/`，建议停服务后备份整个 `.wrangler/state/`。本轮未加入 LaTeX 编译，需要另行配置编译器服务。
+在 `src/modules/screening/llm/` 实现 `LlmProvider`（一次 HTTP 请求，把响应规范化为 `ChatResult`），然后通过 `createJobClassifier(db, { ..., provider })` 传入。重试、超时、每日额度、校验和缓存都在 classifier 中，与供应商无关。读取新 env 变量的代码放在 `platform/config.ts`。
 
-## 岗位筛选
+### 新增一个功能模块（例如面试准备）
 
-职位按较宽松的技术相关性筛选：在原有 10 类岗位之外，加入 Quant Development、Data Science / Analytics、Solutions Architect、Forward Deployed、通用 Software Engineering 和 Related Technical Roles。量化研究/开发、数据科学/技术分析、客户方案、技术售前、实施集成、前端/移动端/测试开发及相邻技术工作均可纳入；相关职责只占岗位一部分也可通过，不要求精准匹配标题或以该职责为主。纯非技术销售、招聘、营销等无关工作仍排除。
+1. 建 `src/modules/interviews/{domain,server,ui}/` 与 `index.ts`，在 `eslint.config.mjs` 的 `allowedDependencies` 加一行。
+2. 页面：`src/app/(dashboard)/interviews/page.tsx` 渲染一个 view。需要外壳状态（通知、同步状态等）时，在 `src/app/(dashboard)/views.tsx` 中通过 `useDashboard()` 取值，作为 props 传给模块 UI。
+3. 导航：`src/app/(dashboard)/nav.ts` 加一项。
+4. 接口：`src/app/api/interviews/route.ts` 调用模块 index 中的服务。
+5. 文案：`src/modules/interviews/ui/messages.ts`，再在 `src/app/messages.ts` 合并（重复的 key 会直接报错）。
+6. 数据表：改 `db/schema.ts`，运行 `npm run db:generate` 与 `npm run db:migrate`。
 
-Internship / New Grad / Junior 和中美工作地点条件继续保留。明确资深、明确境外或 JD 缺失的职位先由规则排除；其余使用 DeepSeek 一次完成岗位分类、级别、地点和技术栈提取，并校验原文引文。Junior 仍按明确初级/入门级或最低必需经验 0–2 年且无资深要求判断；不凭公司总部推断工作国家。相关性拿不准时优先纳入，级别和地点仍需证据。
+## 质量检查
 
-美国岗位的 JD 明确提供当前岗位就业签证赞助时，在卡片与详情标注 **US Sponsorship · 明确提供签证赞助**，详情展示原文。DeepSeek 可提取原文，后端再次校验，并对已有通过职位的明确原句免费补标。未提及、只支持 OPT/CPT、历史 H-1B 记录、其他国家赞助、可能考虑及明确不赞助均不标成支持；缺少标签不等于不提供。赞助只是信息标注，不影响职位是否收录。
+| 命令 | 内容 | CI |
+| --- | --- | --- |
+| `npm run typecheck` | TypeScript | ✓ |
+| `npm run lint` | ESLint，含上面的依赖规则 | ✓ |
+| `npm test` | 单元测试，含适配器基线、目录校验、i18n 合并 | ✓ |
+| `npm run build` | vinext 构建 | ✓ |
+| `npm run smoke -- <url>` | 5 个页面加 12 个只读接口，与 `tests/smoke/baseline.json` 的字段结构比较 | 本地 |
+| `npm run test:integration -- <url>` | 浏览器与接口集成检查，会写入并清理测试数据 | 本地 |
 
-入库前先做身份去重、缓存检查、目标工程职责和初级经验信号预筛。只有有实习/应届/初级或 0–2 年工作经验依据的未缓存候选，才进入 `job_candidates` 待审核队列。队列不属于正式职位列表，保存公开职位快照以便次日继续审核；到原发布日期满 7 天（未知日期按首次发现）自动过期。优先处理接近过期的候选，同一到期日优先实习/应届。`jobs.ai_policy` 标记通过版本，通过后才显示分类、级别、国家和技术栈，不符合的候选直接清理。申请记录独立保留。
+## 已知遗留问题
 
-首页“每日 AI 筛选额度”可填写每日请求上限、设为 0 暂停 AI，或选择“不设上限”。初始沿用 100，但不再是固定限制；设置存放在本地 SQLite 的 `ai_settings`，重启仍保留。通常一个岗位需要一次请求，HTTP 重试和 JSON 纠正请求也计数。`ai_daily_budget` 按纽约日历日期记录已用次数，修改上限不会清零，预留额度时原子读取最新设置；并发、重启、重复同步不会绕过已设置的上限。达到上限仍继续抓取、粗筛、去重和缓存复用，新候选排队待审；超过 7 天清理。无效输出最多一次纠正重试，持续错误留队并延迟重试，不作为业务拒绝缓存。
-
-粗筛同步扩大技术相关线索，保留数据科学、量化、解决方案、前线部署及其他技术相邻岗位；不再提前排除纯前端、移动端或测试开发。继续排除明确无关、资深/境外/无 JD、必备条件最低 3 年以上经验，以及缺乏初级信号的岗位；优先经验不作硬限制。只有筛选后的新候选才调用 DeepSeek。首页显示最近完成同步的粗筛拒绝数、缓存复用次数和实际 AI 请求数。
-
-本轮使用独立分类/粗筛缓存版本，使旧的严格拒绝结果不阻拦新范围；已有合法通过结果继续展示和复用，不强制全部重付费审核。过去被拒且已清理的职位需要在之后的抓取中重新发现，仍受当天/未知日期前 50 条规则限制。`npm run test:screening` 验证新增分类筛选、赞助卡片、原文和手机布局，只使用合成数据，不调用付费模型。
-
-抓取和排队 AI 审核都按纽约当天判断已知发布日期；有日期但已过当天的待审候选会跳过，不消耗新一天额度。无发布日期仍按每个来源前 50 条抓取，未知日期候选最多保留 7 天。已经审核通过的正式职位继续保留 7 天，申请记录不随抓取清理。
-
-根目录 `.env` 的 `deepseekapi` / `DEEPSEEK_API_KEY` 仅在后端使用，默认模型 `deepseek-flash`、关闭思考模式、最多 4 请求并行，完成的请求及时释放内存。同内容用 SHA-256 + 规则版本 + 模型缓存 30 天；重复小时同步不重复付费，内容或规则改变后重新判断。`ai_usage` 记录真实 token 用量，页面按官方高低峰单价显示本月费用范围。详见 [本地部署文档](operations.md)。
+- **sync 编排器未完全拆分。** `orchestrator.ts` 的逐来源循环和候选审核共享约 15 个可变计数与错误状态，并且被多个并发 worker 同时读写。拆分需要先引入显式的 run state 对象，留作后续工作。运行锁和保留期清理已经拆出。
+- **lint 警告。** `react-hooks/set-state-in-effect`、`refs`、`purity` 共 16 条，都在重构前就有：挂载时取数据、最新值 ref、渲染中调用 `Date.now()`。目前设为 warning，改写时需要逐个验证 UI 行为。
+- **集成测试。** 重构前后结果一致，与重构前的提交并排运行验证过：
+  - 通过：navigation、language、pagination、resumes、screening-settings。
+  - 失败：applications、ai-settings、broad-screening、cancel-sync。这 4 项在重构前就以相同断言失败，原因分别是：申请快照多了 `visaSponsorship` 字段、额度保存等待超时、粗筛断言、只启用少量来源时没有来源处于“已取消”状态。

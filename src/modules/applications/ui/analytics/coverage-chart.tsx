@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { OUTCOMES, OUTCOME_STYLE } from "@/modules/applications/domain/analytics-view";
-import { useLanguage } from "../../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 import { ApplicationPreview, ChartCard, DataTable, EmptyChart, applicationLabel, formatPercent } from "./shared";
 import type { AnalyticsItem } from "@/modules/applications";
 

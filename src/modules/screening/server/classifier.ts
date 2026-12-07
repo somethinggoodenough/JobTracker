@@ -1,8 +1,8 @@
 import { deepseekProvider } from "@/modules/screening/llm/deepseek";
 import type { ChatResult, LlmProvider } from "@/modules/screening/llm/provider";
 import { AI_POLICY, CLASSIFIER_VERSION, careerLevels, jobCategories, type JobAnalysis, type JobDecision } from "../domain/classification";
-import { currentSyncSignal, syncDelay, throwIfSyncCancelled } from "../../../shared/lib/cancellation";
-import { withDeadline } from "../../../shared/lib/deadline";
+import { currentSyncSignal, syncDelay, throwIfSyncCancelled } from "@/shared/lib/cancellation";
+import { withDeadline } from "@/shared/lib/deadline";
 import { localShortlist, SHORTLIST_VERSION } from "../rules/shortlist";
 import { reserveModelRequest } from "../budget/daily-budget";
 import { confirmedUsSponsorship } from "../domain/sponsorship";
@@ -28,6 +28,7 @@ export function ruleRejection(job: JobRecord, coarse: CoarseFilter = currentScre
 function evidence(text: unknown, haystack: string): text is string {
   return typeof text === "string" && text.trim().length >= 2 && text.length <= 350 && normalize(haystack).includes(normalize(text));
 }
+/* eslint-disable @typescript-eslint/no-explicit-any -- validates untyped model JSON field by field */
 export function parseDecision(value: unknown, job: JobRecord, coarse: CoarseFilter = currentScreeningRules().coarse): JobDecision {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("AI 返回了无效的筛选结果");
   const data = value as Record<string, any>;
@@ -44,6 +45,7 @@ export function parseDecision(value: unknown, job: JobRecord, coarse: CoarseFilt
     roleEvidence: data.roleEvidence, levelEvidence: data.levelEvidence, locationEvidence: data.locationEvidence, reason: data.reason.slice(0, 200),
     ...(sponsorship ? { usSponsorship: sponsorship } : {}) };
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export async function classificationKey(job: JobRecord, model: string, revision: string | null = CLASSIFIER_VERSION, rules: ScreeningRules = currentScreeningRules()) {
   const identity = screeningIdentity(rules);

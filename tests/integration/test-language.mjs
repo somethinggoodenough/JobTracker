@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { startBrowser } from "../../scripts/cdp-browser.mjs";
+import { startBrowser } from "../support/cdp-browser.mjs";
 
 const base = process.argv[2] || "http://127.0.0.1:4173";
 const browser = await startBrowser("language-browser");

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { dayWindow, publicationTime } from "./window";
-import { throwIfSyncCancelled } from "../../../shared/lib/cancellation";
+import { throwIfSyncCancelled } from "@/shared/lib/cancellation";
 
 export const NEW_GAP_HOURS = 36;
 export const ID_SCAN_LIMIT = 300;

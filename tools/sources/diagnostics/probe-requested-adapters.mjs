@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-const names=JSON.parse(fs.readFileSync('data/requested-adapters.json','utf8'));
-const registry=JSON.parse(fs.readFileSync('data/source-registry.json','utf8'));
+const names=JSON.parse(fs.readFileSync('tools/sources/targets/requested-adapters.json','utf8'));
+const registry=JSON.parse(fs.readFileSync('src/modules/catalog/data/source-registry.json','utf8'));
 const matches=name=>names.some(n=>name.toLowerCase().includes(n.toLowerCase()));
 const selected=registry.filter(s=>matches(s.name));
 if(!selected.some(s=>/tiktok/i.test(s.name)))selected.push({name:'TikTok',url:'https://lifeattiktok.com/search',kind:'company'});

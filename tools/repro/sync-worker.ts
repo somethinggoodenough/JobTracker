@@ -1,18 +1,20 @@
 import { runSync } from "../../src/modules/sync/server/orchestrator";
-import { crawlForSync } from "../../src/platform/local-crawler/client";
+import { setWorkerEnv } from "../../src/platform/cloudflare/env";
+import { crawlForSync } from "../../src/modules/sync/server/crawl-client";
 import { detailCache, mapDetails } from "../../src/modules/crawling/engine/detail-cache";
 import type { JobRecord } from "../../src/modules/crawling/adapters/types";
-import profiles from "../../data/company-adapters.json";
+import profiles from "../../src/modules/catalog/data/company-profiles.json";
 import { POST as streamSync } from "../../src/app/api/sync/route";
 import { GET as progress } from "../../src/app/api/sync/progress/route";
 import { SYNC_HEARTBEAT_SOURCE } from "../../src/modules/sync/server/lifecycle";
-import registry from "../../data/source-registry.json";
+import registry from "../../src/modules/catalog/data/source-registry.json";
 import { POST as verifySource } from "../../src/app/api/sources/[id]/route";
 
 type FixtureEnv = { DB: D1Database; FIXTURE_PORT: string; FIXTURE_MODE: "direct" | "local" | "run" | "restart" | "disconnect" | "workday" };
 
 export default {
   async fetch(request: Request, env: FixtureEnv, context: ExecutionContext) {
+    setWorkerEnv(env as unknown as Cloudflare.Env);
     const route = new URL(request.url).pathname;
     const { DB: db, FIXTURE_MODE: mode } = env;
     if (route === "/health") return new Response("ok");

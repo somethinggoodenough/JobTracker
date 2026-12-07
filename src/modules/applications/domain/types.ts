@@ -1,4 +1,4 @@
-import type { JobAnalysis } from "../../screening/domain/classification";
+import type { JobAnalysis } from "@/modules/screening/domain/classification";
 export const applicationStatuses = {
   saved: "待申请", applied: "已申请", screening: "筛选中", interview: "面试中",
   offer: "收到 Offer", accepted: "已接受 Offer", rejected: "已拒绝", withdrawn: "已撤回",

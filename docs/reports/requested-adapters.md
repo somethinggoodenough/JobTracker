@@ -75,8 +75,8 @@ Microsoft 本次抓到部分职位后遇到 429，已保留可用结果并显示
 ## 复核
 
     npm run test:adapters
-    node scripts/verify-requested-runtime.mjs
-    node scripts/verify-provider-adapters.mjs
-    node scripts/report-requested-adapters.mjs
+    node --import tsx tools/sources/verify-requested-runtime.mjs
+    node --import tsx tools/sources/verify-provider-adapters.mjs
+    node --import tsx tools/sources/report-requested-adapters.mjs
 
 第二条需要本地网站运行，会逐一验证并更新这批来源的启用状态，不调用模型。第三条创建的 Workday 临时验证来源会在结束时删除。

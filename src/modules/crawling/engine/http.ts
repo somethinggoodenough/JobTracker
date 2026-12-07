@@ -1,5 +1,5 @@
-import { currentSyncSignal, syncDelay, throwIfSyncCancelled, withSyncSignal } from "../../../shared/lib/cancellation";
-import { DeadlineError, withDeadline } from "../../../shared/lib/deadline";
+import { currentSyncSignal, syncDelay, throwIfSyncCancelled, withSyncSignal } from "@/shared/lib/cancellation";
+import { DeadlineError, withDeadline } from "@/shared/lib/deadline";
 import { isInCrawlWindow } from "./window";
 import { crawlPerformance, detailRequest, type CrawlRequest } from "./performance";
 import { isWorkdayHost, workdayRateLimit, WorkdayRateLimitError } from "./workday-rate-limit";

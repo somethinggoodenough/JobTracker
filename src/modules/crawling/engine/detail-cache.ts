@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { mapPool } from "./http";
 import { crawlPerformance, detailRequest } from "./performance";
-import { throwIfSyncCancelled } from "../../../shared/lib/cancellation";
+import { throwIfSyncCancelled } from "@/shared/lib/cancellation";
 
 const HOUR = 3_600_000;
 type CacheRow = { posting_key: string; revision: string; payload: string; expires_at: number };

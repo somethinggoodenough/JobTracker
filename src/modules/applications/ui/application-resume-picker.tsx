@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, RefreshCw, Search } from "lucide-react";
 import type { ApplicationResumeSnapshot } from "@/modules/applications/domain/types";
 import type { ResumeSummary } from "@/modules/resumes/domain/types";
-import { useLanguage } from "../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 
 export type ResumeSelection = Omit<ApplicationResumeSnapshot, "selected_at">;
 type Pages = { page: number; total: number; totalPages: number };

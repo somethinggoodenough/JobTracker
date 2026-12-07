@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {startBrowser} from '../../scripts/cdp-browser.mjs';
+import {startBrowser} from '../support/cdp-browser.mjs';
 const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173';
 async function json(path,init){const r=await fetch(base+path,{...init,signal:AbortSignal.timeout(60000)});return{response:r,data:await r.json()};}
 const patch=dailyLimit=>json('/api/ai/settings',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({dailyLimit})});

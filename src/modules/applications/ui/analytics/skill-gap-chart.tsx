@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { OUTCOME_STYLE, responseCounts, skillGaps } from "@/modules/applications/domain/analytics-view";
-import { useLanguage } from "../../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 import { ChartCard, DataTable, EmptyChart } from "./shared";
 import type { AnalyticsItem } from "@/modules/applications";
 

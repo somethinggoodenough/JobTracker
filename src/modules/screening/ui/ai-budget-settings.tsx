@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useLanguage } from "../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 
 export type DailyBudget = { day: string; limit: number | null; used: number; remaining: number | null; resetsAt: string };
 export default function AiBudgetSettings({ budget, onSaveStart, onSaved }: { budget: DailyBudget; onSaveStart: () => void; onSaved: (budget: DailyBudget) => void }) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
-import {startBrowser} from '../../scripts/cdp-browser.mjs';
+import {startBrowser} from '../support/cdp-browser.mjs';
 
 export async function verifyApplicationResumePicker({base,applicationId,key,fixtures,api}) {
  const browser=await startBrowser('application-resume-browser');

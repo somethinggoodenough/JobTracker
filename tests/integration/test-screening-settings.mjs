@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {startBrowser} from '../../scripts/cdp-browser.mjs';
+import {startBrowser} from '../support/cdp-browser.mjs';
 const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173';
 async function json(path,init){const response=await fetch(base+path,{...init,signal:AbortSignal.timeout(60000)});return{response,data:await response.json()};}
 const patch=payload=>json('/api/ai/screening',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});

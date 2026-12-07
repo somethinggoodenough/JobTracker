@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 状态 | 草案，待评审 |
+| 状态 | 已执行（2026-12-07），执行记录与偏差见文末 |
 | 日期 | 2026-12-06 |
 | 基线 | `main` @ `069d53b`（Remove Planner and its application integrations） |
 | 范围 | 仓库目录结构、模块边界、扩展点、工具链与护栏 |
@@ -487,3 +487,38 @@ export interface LlmProvider {
 3. 采用 `src/` 布局。
 4. 目前只在本地运行：Sites 托管脚手架全部删除（`.openai/`、Sites Vite 插件、connector 预览、ChatGPT 登录头、managed-linux 安装/构建分支）。`/mcp` 是产品自身的接口，保留。以后若要重新接入托管平台，从删除前的提交恢复，见 `docs/adr/0002-remove-sites-scaffolding.md`。
 5. 测试继续使用 `node:test`，通过 `tsx` 加载 TypeScript。
+
+---
+
+## 9. 执行记录（2026-12-07）
+
+P0–P6 已按顺序完成，每个阶段一个提交（分支 `refactor/architecture-plan`）。最终结构与规则以 [架构说明](architecture.md) 为准；本节记录与计划不同的地方。
+
+### 验证方式
+
+每个阶段都做了以下检查：
+- typecheck、单元测试、build；
+- 用本地数据副本启动网站，运行 smoke（页面与接口字段结构对比 P0 基线）；
+- 一次真实同步，覆盖 greenhouse、lever、ashby、workday、amazon、eightfold、feishu、mihoyo，经由本地抓取进程。
+
+P5 之后在浏览器中运行了全部集成测试，并在重构前的提交（a73948f）上并排运行同一套测试：通过和失败的项目完全一致，失败项在重构前就存在（见架构说明“已知遗留问题”）。
+
+### 与计划的偏差
+
+| 计划 | 实际 | 原因 |
+| --- | --- | --- |
+| 本地抓取进程依赖 `platform/` 内的 env 读取 | Worker 入口把 env 交给 `platform/cloudflare/env.ts`，除 `wait-until.ts` 外不再 import `cloudflare:workers` | 模块 index 会把 env 读取代码传递引入本地抓取进程（Node），导致启动崩溃；单元测试拦下了这一问题。见 ADR 0003 |
+| `platform/local-crawler/` | `modules/sync/server/crawl-client.ts` | 它同时依赖 crawling 和 screening，本质是 sync 调用抓取进程的客户端 |
+| `sources/catalog/` | 独立的 `modules/catalog/` | catalog 被 crawling、sources、jobs 共同使用，放在 sources 下会形成 sources ↔ crawling 循环 |
+| 合并 3 个数据文件为一个 catalog.json | 移入 `catalog/data/`，由 catalog 统一读取，并新增 `tests/catalog.test.mjs` 校验格式与适配器 ID | 约 11 个来源维护工具按路径读写这些文件（`update-expanded-registry` 会写入），改格式风险高、收益低 |
+| jobs 模块负责写入 jobs 表 | 写入（去重、筛选、入库）在 `sync/server/ingest.ts`；jobs 模块只读 | 入库是同步流水线的一步，依赖 screening，放在 jobs 会造成 jobs ↔ screening 循环 |
+| screening 不依赖 crawling | screening 依赖 crawling（`JobRecord` 类型与 `engine/filters`） | screening 的输入就是抓取结果；由 screening 设置抓取期过滤条件，crawling 不读筛选设置 |
+| 拆分 sync 编排器为 orchestrator / run-lock / source-runner / review-phase | 已拆出 `run-lock.ts`、`retention.ts`；逐来源循环和候选审核仍在 `orchestrator.ts` | 二者共享约 15 个可变状态，并被并发 worker 同时读写，需要先引入显式的 run state 对象，留作后续工作 |
+| 单测与源码同目录（`*.test.ts`） | 单测仍在 `tests/`（`node:test` + tsx） | 放在 `src/app` 附近会被当作路由或参与构建，集中放置更简单 |
+| 拆 `ai_usage` 增加供应商列 | 未加列，仍按模型名记录 | 目前只有 DeepSeek 一个供应商，等接入第二个供应商时再迁移 |
+| lint 全部为 error | 0 error；16 条 React Hooks 警告保留为 warning | 这些在重构前就存在，改写会改变 UI 行为，需要逐个验证 |
+
+### 顺带修复与行为变化
+
+- 添加来源时，如果指定的适配器 ID 不存在，返回 400。以前会存入数据库，抓取时请求该 URL 后静默返回 0 条职位；现在抓取时也会明确报错。
+- 修复了 `docs/design/` 中自 P1 起失效的源码链接，以及 `tools/repro/sync.toml` 自 P2 起失效的别名配置。

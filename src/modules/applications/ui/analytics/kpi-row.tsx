@@ -1,4 +1,4 @@
-import { useLanguage } from "../../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 import { kpis } from "@/modules/applications/domain/analytics-view";
 import { formatPercent } from "./shared";
 import type { AnalyticsItem } from "@/modules/applications";

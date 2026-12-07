@@ -1,5 +1,5 @@
 import type { AnalyticsItem, AnalyticsOutcome } from "../server/analytics";
-import { careerLevels, jobCategories } from "../../screening/domain/classification";
+import { careerLevels, jobCategories } from "@/modules/screening/domain/classification";
 
 export const OUTCOME_STYLE = {
   offer: { label: "Offer", color: "#154778", outline: "none" },

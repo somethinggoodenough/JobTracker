@@ -7,7 +7,7 @@ import { applicationStatuses, type ApplicationEvent, type ApplicationRecord, typ
 import { ClassificationTags, JobAnalysisPanel } from "@/modules/screening/ui/job-classification";
 import ApplicationResumePicker, { type ResumeSelection } from "./application-resume-picker";
 import ApplicationAnalyticsPanel from "./analytics-panel";
-import { useLanguage } from "../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 import type { Locale, Translate } from "@/shared/i18n/translate";
 
 type Pages = { page: number; pageSize: number; total: number; totalPages: number };

@@ -50,10 +50,10 @@ npm run db:migrate                 # 执行之后新增的迁移（例如 0014 �
 npm start -- --port 4173
 ```
 
-另开一个终端进入项目根目录，从 `data/source-registry.json` 导入来源，然后逐个验证招聘入口：
+另开一个终端进入项目根目录，从 `src/modules/catalog/data/source-registry.json` 导入来源，然后逐个验证招聘入口：
 
 ```powershell
-node scripts/import-and-verify-registry.mjs http://127.0.0.1:4173
+node --import tsx tools/sources/import-and-verify-registry.mjs http://127.0.0.1:4173
 ```
 
 脚本只启用当次实际解析出职位的来源；验证结果保存在 outputs/source-verification.md 和 outputs/source-verification.json。来源状态随网站和网络变化，不能保证每次验证结果相同。
@@ -70,20 +70,11 @@ npm run scheduler -- --port 4173
 
 ## 目录与存储
 
-- app/job-radar.tsx：前端看板及实时同步进度。
-- app/application-tracker.tsx：申请列表、资料编辑和状态时间线。
-- app/resume-manager.tsx、lib/resumes.ts：简历管理界面、本地数据读写与版本检查。
-- app/api/：职位、来源、同步与进度 API。
-- lib/crawler.ts：Greenhouse、Ashby、Lever、Workday、Workable 和通用网页适配器。
-- lib/company-crawlers.ts：Amazon/AWS、Google/DeepMind、腾讯、Eightfold（Microsoft/Qualcomm）、AMD Jibe、Oracle Fusion、SmartRecruiters、Apple、Ayar Labs Paycor、VAST Data Comeet 专用逻辑。
-- data/company-adapters.json：公司专用配置、当前 ATS 招聘板和允许空列表的已确认来源。
-- lib/sync.ts：去重、写库、7 天清理与同步状态记录。
-- data/source-registry.json：完整来源列表。
-- db/schema.ts、drizzle/：数据库结构与迁移。
-- scripts/local-scheduler.mjs：每小时同步进程。
-- lib/job-classifier.ts：规则预筛、DeepSeek JSON 判断、原文校验、并发限制和缓存。
-- lib/job-review.ts：已有职位重新筛选。
-- .wrangler/state/：本地 D1（SQLite）数据库，包含职位、来源、运行进度、申请记录、筛选缓存和 token 用量。
+代码结构、模块职责和依赖规则见 [架构说明](architecture.md)。本地数据全部在 `.wrangler/state/`：
+
+- `v3/d1/`：本地 D1（SQLite）数据库，包含职位、来源、运行进度、申请记录、简历、筛选缓存和 token 用量。
+- `v3/r2/site-creator-r2/`：简历 PDF。
+- `crawl-details.sqlite`：本地抓取进程的职位详情缓存。
 
 源码包不包含 node_modules、构建产物、现有数据库、环境变量或密钥。
 如需迁移现有职位数据，先停止服务器和调度器，再单独备份并复制 .wrangler/state/ 到新项目相同位置；不要对复制过来的数据库重新应用已执行过的迁移。
@@ -92,7 +83,7 @@ npm run scheduler -- --port 4173
 
 左侧目录包含全部职位（7 天）、申请职位状态、简历管理、招聘来源和同步记录，窄屏使用顶部目录。职位列表每页 50 条，支持翻页、页码跳转和跨页搜索。旧 `/today` 地址跳转到 `/applications`。
 
-首页可按雇主所属国家筛选中国公司或美国公司，并与工作地点及关键词叠加。雇主名称、别名和公司来源名称的归类在 `data/company-countries.json` 中维护。未归类的雇主可在「全部公司」中查找。
+首页可按雇主所属国家筛选中国公司或美国公司，并与工作地点及关键词叠加。雇主名称、别名和公司来源名称的归类在 `src/modules/catalog/data/company-countries.json` 中维护。未归类的雇主可在「全部公司」中查找。
 
 `0013_planner_posting_freshness.sql` 包含职位 ID 账本。迁移后的首次同步回填已有职位并建立各来源基线。下次有效快照才可用于无日期职位的对比。首页可以用「包含存量」显示基线职位。
 
@@ -140,7 +131,7 @@ Workday 限速需要 `0012_workday_cooldown.sql`。Workday 整组使用单个执
 
 发起同步的客户端如果断开连接，服务会结束当轮并释放尚未完成的候选认领，已保存的结果可继续查看。如果同步进程直接退出，连续 45 秒没有心跳后，下一次读取同步进度或发起同步会收尾并释放认领。每小时同步由独立调度器发起。
 
-运行 `node scripts/repro/sync-deadlines.mjs` 可在独立的本地 Wrangler 测试环境验证超时、迟到响应、抓取进程重启和断线恢复。测试使用模拟来源和临时数据库。
+运行 `node --import tsx tools/repro/sync-deadlines.mjs` 可在独立的本地 Wrangler 测试环境验证超时、迟到响应、抓取进程重启和断线恢复。测试使用模拟来源和临时数据库。
 
 申请记录保存在同一个本地数据库的 `applications` 表，状态时间线保存在 `application_events` 表。申请时间和状态时间按本机时区填写、以 UTC 存储。状态变化追加一条历史；仅修正当前状态时间则更新最后一条历史。更早的历史记录继续保留，多窗口同时修改会提示冲突。
 
@@ -179,7 +170,7 @@ Workday 限速需要 `0012_workday_cooldown.sql`。Workday 整组使用单个执
 ```powershell
 npm run test:adapters
 npm run test:navigation
-node scripts/review-existing-jobs.mjs http://127.0.0.1:4173
+node --import tsx tools/maintenance/review-existing-jobs.mjs http://127.0.0.1:4173
 ```
 
 导航测试调用已安装的 Chrome/Edge 无界面浏览器并使用独立临时配置；如自动识别失败可指定 `CHROME_PATH`。旧职位筛选脚本会产生真实模型费用，结果写到 `outputs/ai-review-result.json`。
@@ -201,7 +192,7 @@ npm run verify:community
 
 ```powershell
 npm run test:adapters
-node scripts/verify-runtime-adapters.mjs http://127.0.0.1:4173
+node --import tsx tools/sources/verify-runtime-adapters.mjs http://127.0.0.1:4173
 ```
 
 真实验证可能持续数分钟；会访问官方公开职位数据并更新来源启用状态。部分完成会明确记录警告；HTTP 403/429 或未确认的空招聘板不算完整接通。

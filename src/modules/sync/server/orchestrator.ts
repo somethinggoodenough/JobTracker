@@ -1,11 +1,11 @@
-import { getD1 } from "../../../platform/cloudflare/bindings";
+import { getD1 } from "@/platform/cloudflare/bindings";
 import type { SyncSummary } from "@/modules/sync/domain/types";
-import { syncDelay, throwIfSyncCancelled, withSyncSignal } from "../../../shared/lib/cancellation";
-import { AI_POLICY } from "../../screening/domain/classification";
+import { syncDelay, throwIfSyncCancelled, withSyncSignal } from "@/shared/lib/cancellation";
+import { AI_POLICY } from "@/modules/screening/domain/classification";
 import { syncTuning } from "@/platform/config";
 import { seedDiscoveries, upsertJob, upsertJobs } from "./ingest";
-import { crawlForSync, usesLocalCrawler, localCrawlerDiagnostics, localCrawlerHealth, LocalCrawlerDisconnected } from "../../../platform/local-crawler/client";
-import { DeadlineError, withDeadline } from "../../../shared/lib/deadline";
+import { crawlForSync, usesLocalCrawler, localCrawlerDiagnostics, localCrawlerHealth, LocalCrawlerDisconnected } from "./crawl-client";
+import { DeadlineError, withDeadline } from "@/shared/lib/deadline";
 import { failedSourceSnapshots, recoverStaleSync } from "./lifecycle";
 import { runControl, startRun } from "./run-lock";
 import { purgeExpired } from "./retention";

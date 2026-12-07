@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { DIMENSIONS, OUTCOMES, OUTCOME_STYLE, groupRows, outcomeCounts, type Dimension } from "@/modules/applications/domain/analytics-view";
-import { useLanguage } from "../../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 import { ApplicationPreview, ChartCard, DataTable, applicationLabel, outcomeMark } from "./shared";
 import type { AnalyticsItem } from "@/modules/applications";
 

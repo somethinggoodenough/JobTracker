@@ -12,7 +12,7 @@
 
 ## 生效与存储
 
-设置保存在本地 D1/SQLite 的 `screening_settings` 单例记录，不放在浏览器或 `.env`。数据库迁移为 `drizzle/0010_fearless_inertia.sql`，现有职位、申请、简历、每日额度和使用量保留。
+设置保存在本地 D1/SQLite 的 `screening_settings` 单例记录，不放在浏览器或 `.env`。数据库迁移为 `db/migrations/0010_fearless_inertia.sql`，现有职位、申请、简历、每日额度和使用量保留。
 
 每次同步开始读取一份设置快照，用于本轮粗筛、候选排队和 AI 请求。进行中的同步继续使用原快照；保存从下一次同步或队列审核生效。保存不会立即重审或删除已有职位，也不改变每日额度和已用次数。失败待审候选可在下次审核时按新设置重试。
 
@@ -52,8 +52,8 @@ BOSS 平台搜索的普通公开接口返回业务 code 37「环境异常」，�
 ```powershell
 npm run test:adapters
 node tests/integration/test-screening-settings.mjs
-node scripts/update-expanded-registry.mjs --screening
-node scripts/verify-expanded-sources.mjs --screening
+node --import tsx tools/sources/update-expanded-registry.mjs --screening
+node --import tsx tools/sources/verify-expanded-sources.mjs --screening
 ```
 
 111 项单元/回归测试通过，包含自定义规则、prompt 缓存隔离、版本冲突和 BOSS 日期处理。真实浏览器验证保存、折叠草稿、刷新恢复、恢复默认、手机布局和原有目录跳转。测试使用模拟模型，不增加真实模型调用；本地浏览器测试结束恢复原来的筛选设置。

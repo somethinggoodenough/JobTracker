@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import targets from '../data/expanded-adapter-targets.json' with { type: 'json' };
+import targets from './targets/expanded-adapter-targets.json' with { type: 'json' };
 const report = JSON.parse(readFileSync('outputs/expanded-worker-verification.json', 'utf8'));
 const results = targets.map(t => {
  const result = report.sources.find(s => s.name === t.name);

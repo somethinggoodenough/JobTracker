@@ -2,7 +2,7 @@
 
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { BarChart2, Table2 } from "lucide-react";
-import { useLanguage } from "../../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 import { OUTCOMES, OUTCOME_STYLE } from "@/modules/applications/domain/analytics-view";
 import type { Locale, Translate } from "@/shared/i18n/translate";
 import type { AnalyticsItem, AnalyticsOutcome } from "@/modules/applications";

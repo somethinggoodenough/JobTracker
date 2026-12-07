@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { DIMENSIONS, groupRows, linkedItems, timeRange, type Dimension, type LinkedFilter } from "@/modules/applications/domain/analytics-view";
-import { useLanguage } from "../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 import KpiRow from "./analytics/kpi-row";
 import WeeklyChart from "./analytics/weekly-chart";
 import FunnelChart from "./analytics/funnel-chart";

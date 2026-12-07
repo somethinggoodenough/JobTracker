@@ -1,5 +1,5 @@
 import type { Translate } from "@/shared/i18n/translate";
-import type { WorkdayRateLimit } from "@/modules/crawling/index";
+import type { WorkdayRateLimit } from "@/modules/crawling";
 
 export function workdayCooldownText(t: Translate, locale: string, cooldown: WorkdayRateLimit) {
   const next = cooldown.retryAt === null ? t("下轮同步再试") : t("最早于 {0} 后的同步重试",

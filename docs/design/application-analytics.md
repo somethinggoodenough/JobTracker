@@ -4,7 +4,7 @@
 
 ## 1. 背景与目标
 
-现有实现（`lib/application-analytics.ts`、`app/application-analytics-panel.tsx`）是 4 个 KPI 卡片，加一张按维度分组的百分比表格。它有四个问题：
+现有实现（`src/modules/applications/server/analytics.ts`、`src/modules/applications/ui/analytics-panel.tsx`）是 4 个 KPI 卡片，加一张按维度分组的百分比表格。它有四个问题：
 
 1. **简历和 JD 没有真正关联。** 简历技术栈和 JD 技术栈是分开分组的，没有回答“简历和这份 JD 的匹配程度会不会影响结果”。
 2. **比率有偏差。** 刚投出去的申请和两个月前的放在同一个分母里。“一直没回音”是最常见的结局，但没有单独的状态，只会一直停在“待结果”。
@@ -58,7 +58,7 @@
 
 ### 2.5 技能名称归一化
 
-新建 `lib/tech-aliases.ts`。先做 NFKC、trim、合并空白和转小写，再查别名表，得到标准名称。显示时用标准名称。初始别名表至少包含：
+新建 `src/modules/screening/domain/tech-aliases.ts`。先做 NFKC、trim、合并空白和转小写，再查别名表，得到标准名称。显示时用标准名称。初始别名表至少包含：
 
 `golang→Go`、`k8s→Kubernetes`、`js / javascript→JavaScript`、`ts / typescript→TypeScript`、`postgres / postgresql→PostgreSQL`、`py / python3→Python`、`c plus plus / cpp→C++`、`node / nodejs / node.js→Node.js`、`react.js / reactjs→React`、`aws / amazon web services→AWS`、`gcp / google cloud→GCP`、`pytorch / torch→PyTorch`、`tf / tensorflow→TensorFlow`。
 
@@ -85,7 +85,7 @@
 `GET /api/applications/analytics` 改为**返回每条申请的明细**，聚合计算移到客户端。这样前端才能画单条申请、做联动筛选。数据量在几百条以内，不需要担心性能。
 
 ```ts
-// lib/application-analytics.ts
+// src/modules/applications/server/analytics.ts
 export type AnalyticsOutcome = "offer" | "interview" | "screening" | "rejected" | "withdrawn" | "waiting" | "ghosted";
 export type AnalyticsItem = {
   id: number; company: string; title: string;
@@ -110,12 +110,12 @@ export type ApplicationAnalytics = {
 ```
 
 - 服务端负责组装 SQL 和计算 `outcome`、`coverage` 等逐条字段。组装逻辑写成纯函数 `buildAnalyticsItem(row, now)`，方便测试时注入 `now`。
-- 聚合函数单独放在 `lib/application-analytics-view.ts`，只做纯计算、不访问数据库，客户端和测试共用：`kpis(items)`、`weekly(items)`、`funnel(items)`、`skillGaps(items, limit)`、`groupRows(items, dimension)`。
+- 聚合函数单独放在 `src/modules/applications/domain/analytics-view.ts`，只做纯计算、不访问数据库，客户端和测试共用：`kpis(items)`、`weekly(items)`、`funnel(items)`、`skillGaps(items, limit)`、`groupRows(items, dimension)`。
 - 旧的 `groups` 字段和 `summarizeApplications` 可以删除。目前只有 `application-analytics-panel.tsx` 用到它们。
 
 ## 4. 配色
 
-整个分析页共用一套配色，定义在 `lib/application-analytics-view.ts` 里的 `OUTCOME_STYLE` 常量，不要在各个组件里分别写死。
+整个分析页共用一套配色，定义在 `src/modules/applications/domain/analytics-view.ts` 里的 `OUTCOME_STYLE` 常量，不要在各个组件里分别写死。
 
 | outcome | 填充 | 说明 |
 |---|---|---|
@@ -142,7 +142,7 @@ export type ApplicationAnalytics = {
 └ 图例（全页共用一个，固定在 ② 上方）                                 ┘
 ```
 
-页面宽度不足 1024px 时，所有区块改为单列排列。所有组件放在 `app/application-analytics/` 目录下，每个图一个文件，由 `app/application-analytics-panel.tsx` 组合起来。
+页面宽度不足 1024px 时，所有区块改为单列排列。所有组件放在 `app/application-analytics/` 目录下，每个图一个文件，由 `src/modules/applications/ui/analytics-panel.tsx` 组合起来。
 
 ### ① KPI 行
 
@@ -150,7 +150,7 @@ export type ApplicationAnalytics = {
 
 ### ② 每周投递节奏
 
-- 用 Recharts（已通过 `components/ui/chart.tsx` 接入）画堆叠柱状图。x 轴是 `appliedAt` 所在的周（周一开始），显示最近 12 周；y 轴是投递数。
+- 用 Recharts（已通过 `src/shared/ui/chart.tsx` 接入）画堆叠柱状图。x 轴是 `appliedAt` 所在的周（周一开始），显示最近 12 周；y 轴是投递数。
 - 柱子内部按结果状态分段，顺序和颜色按第 4 节，段与段之间留 2px 白色间隔。
 - 目的：最近几周大多是“等待中”的空心段，读者看图就能明白为什么近期回复少。
 - 鼠标悬停时显示 tooltip：周起始日期，以及该周每种状态各有几条。
@@ -196,7 +196,7 @@ export type ApplicationAnalytics = {
 
 ## 7. 国际化
 
-所有界面文字都要经过 `useLanguage().t()`，新增的中文文案要同时在 `lib/ui-language.ts` 里补上英文。删除旧表格以后，不再使用的翻译条目也一并清理。
+所有界面文字都要经过 `useLanguage().t()`，新增的中文文案要同时在 `src/shared/i18n/translate.ts` 里补上英文。删除旧表格以后，不再使用的翻译条目也一并清理。
 
 ## 8. 测试
 

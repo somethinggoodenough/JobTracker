@@ -1,5 +1,5 @@
 import { type JobAnalysis } from "@/modules/screening/domain/classification";
-import type { Freshness, FreshnessReason } from "@/modules/crawling/index";
+import type { Freshness, FreshnessReason } from "@/modules/crawling";
 
 export type Job = {
   id: number; application_id?: number | null; company: string; title: string; location: string; workplace_type?: string;

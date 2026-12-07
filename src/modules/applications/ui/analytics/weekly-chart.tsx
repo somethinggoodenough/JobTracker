@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Rectangle, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip } from "@/shared/ui/chart";
 import { OUTCOMES, OUTCOME_STYLE, outcomeCounts, weekly } from "@/modules/applications/domain/analytics-view";
-import { useLanguage } from "../../../../shared/i18n/language-provider";
+import { useLanguage } from "@/shared/i18n/language-provider";
 import { ChartCard, DataTable, EmptyChart, outcomeMark } from "./shared";
 import type { AnalyticsItem, AnalyticsOutcome } from "@/modules/applications";
 

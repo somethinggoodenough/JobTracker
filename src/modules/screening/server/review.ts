@@ -1,6 +1,6 @@
 import { AI_POLICY } from "../domain/classification";
 import { AwaitingClassification, createJobClassifier } from "./classifier";
-import { currentSyncSignal, throwIfSyncCancelled } from "../../../shared/lib/cancellation";
+import { currentSyncSignal, throwIfSyncCancelled } from "@/shared/lib/cancellation";
 import { mapPool, type JobRecord } from "@/modules/crawling";
 
 type StoredJob = { id: number; company: string; title: string; location: string; description: string; canonical_url: string;

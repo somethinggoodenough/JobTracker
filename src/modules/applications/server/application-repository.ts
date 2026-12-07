@@ -1,6 +1,6 @@
 import { AppError } from "@/shared/lib/errors";
 import { ApplicationConflictError, ApplicationInputError, readApplicationResume, type ApplicationRecord } from "../domain/types";
-import { readAnalysis } from "../../screening/domain/classification";
+import { readAnalysis } from "@/modules/screening/domain/classification";
 
 export function applicationError(error: unknown) {
   if (error instanceof AppError) return Response.json({ ...error.body, error: error.message }, { status: error.status, headers: { "Cache-Control": "no-store", ...error.headers } });

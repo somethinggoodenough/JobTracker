@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { communitySources } from '../src/modules/crawling/adapters/community/github-jobs.ts';
+import { communitySources } from '../../src/modules/crawling/adapters/community/github-jobs.ts';
 
 const base=process.argv[2]||'http://127.0.0.1:4173';
 async function json(path,options){const response=await fetch(base+path,{...options,signal:AbortSignal.timeout(180000)});const data=await response.json();return{response,data};}

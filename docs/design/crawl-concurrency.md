@@ -15,19 +15,19 @@
 | 20 秒的单请求超时经常出现（Meta、Palantir、阿里云等） | 时长较短的超时可以正常触发 |
 | 用户取消后，6 个来源立刻结束 | 手动调用 `controller.abort()` 可以生效 |
 
-用户取消和来源超时，都是经过同一个 `AbortSignal.any([signal, sourceTimeout])` 传给请求的（[lib/sync.ts](../lib/sync.ts)）。前者是手动 abort，后者是 `AbortSignal.timeout(180s)`。前者一直有效，后者一次都没有触发过。
+用户取消和来源超时，都是经过同一个 `AbortSignal.any([signal, sourceTimeout])` 传给请求的（[src/modules/sync/server/orchestrator.ts](../../src/modules/sync/server/orchestrator.ts)）。前者是手动 abort，后者是 `AbortSignal.timeout(180s)`。前者一直有效，后者一次都没有触发过。
 
 ## 2. 根因判断
 
-1. **主因（待第 3 节复现确认）：workerd 里时长较长的 `AbortSignal.timeout` 没有触发。** 在 `AbortSignal.any` 里组合使用时尤其如此。社区有类似报告：fetch 配合 `AbortSignal.timeout` 时行为异常，改成手动 `setTimeout` 再 abort 就正常。Node 也有一个 issue（#57736），说包在 `AbortSignal.any` 里的超时有时不会触发。另外，[lib/job-classifier.ts](../lib/job-classifier.ts) 里的 `AbortSignal.timeout(60_000)` 是临时创建的，没有被任何变量引用，在 Node 中还可能被垃圾回收掉。
-2. **诱因：本地抓取进程整体卡住。** 6 个卡住的来源都是内置来源，全部由同一个 Node 子进程执行（[scripts/local-crawler.mjs](../scripts/local-crawler.mjs)）。这个进程的堆内存上限是 512 MB，最多同时执行 12 个抓取，每个响应最多缓冲 32 MiB；第 53 轮它已经因为内存耗尽崩溃过一次。进程卡住后，它内部的 20 秒超时也无法执行。
+1. **主因（待第 3 节复现确认）：workerd 里时长较长的 `AbortSignal.timeout` 没有触发。** 在 `AbortSignal.any` 里组合使用时尤其如此。社区有类似报告：fetch 配合 `AbortSignal.timeout` 时行为异常，改成手动 `setTimeout` 再 abort 就正常。Node 也有一个 issue（#57736），说包在 `AbortSignal.any` 里的超时有时不会触发。另外，[src/modules/screening/server/classifier.ts](../../src/modules/screening/server/classifier.ts) 里的 `AbortSignal.timeout(60_000)` 是临时创建的，没有被任何变量引用，在 Node 中还可能被垃圾回收掉。
+2. **诱因：本地抓取进程整体卡住。** 6 个卡住的来源都是内置来源，全部由同一个 Node 子进程执行（[src/entrypoints/local-crawler.ts](../../src/entrypoints/local-crawler.ts)）。这个进程的堆内存上限是 512 MB，最多同时执行 12 个抓取，每个响应最多缓冲 32 MiB；第 53 轮它已经因为内存耗尽崩溃过一次。进程卡住后，它内部的 20 秒超时也无法执行。
 3. **两者叠加，卡住就永远不会结束。** 本地进程卡住，同时 Worker 一侧的 180 秒和 45 分钟超时都没有触发，于是执行槽一直被占着。
 
 原方案的前提是“慢请求占着执行槽不放”，但这次故障并不是这样：这几个来源平时都很快，卡住是因为超时机制本身失效。所以原方案的任务级调度和自动调节并发都不能解决这个问题，挪到第 6 节的第二期。
 
 ## 3. 第零步：最小复现（约 10 分钟，先做）
 
-在 `scripts/repro/` 下建一个独立的最小 Worker，带自己的 `wrangler.toml`，用 `wrangler dev --local` 运行。再起一个 Node 服务，监听 `127.0.0.1`，收到请求后永远不响应。分别测下面 5 种写法：
+在 `tools/repro/` 下建一个独立的最小 Worker，带自己的 `wrangler.toml`，用 `wrangler dev --local` 运行。再起一个 Node 服务，监听 `127.0.0.1`，收到请求后永远不响应。分别测下面 5 种写法：
 
 | 编号 | 写法 | 超时时长 |
 |---|---|---|
@@ -46,7 +46,7 @@
 
 ### 4.1 统一的硬期限
 
-新建 `lib/deadline.ts`：
+新建 `src/shared/lib/deadline.ts`：
 
 ```ts
 export class DeadlineError extends Error { constructor(public label: string, public ms: number) { super(`${label}超过 ${ms / 1000} 秒`); this.name = "DeadlineError"; } }
@@ -66,11 +66,11 @@ export function withDeadline<T>(label: string, ms: number, parent: AbortSignal |
 
 | 位置 | 期限 | 说明 |
 |---|---|---|
-| [lib/sync.ts](../lib/sync.ts) 整轮 | 45 分钟（新增环境变量 `JOB_RADAR_RUN_TIMEOUT_SECONDS`，上限 3600） | 和用户取消的信号合并 |
-| [lib/sync.ts](../lib/sync.ts) 单个来源 | `JOB_RADAR_SOURCE_TIMEOUT_SECONDS`，默认 180 s | 包住整个 `crawlForSync`，执行槽能否释放不再取决于底层请求是否退出 |
-| [lib/crawler-http.ts](../lib/crawler-http.ts) 单次请求 | 20 s | 从拿到 HTTP 额度开始计时，包括读取响应体 |
-| [lib/job-classifier.ts](../lib/job-classifier.ts) 模型请求 | 60 s | 顺带修复这里的信号可能被垃圾回收的问题 |
-| [scripts/local-crawler.mjs](../scripts/local-crawler.mjs) 单次抓取 | Worker 传来的 `deadlineMs` 减去 5 s | 本地进程先到期，主动返回错误，不等 Worker 一侧到期 |
+| [src/modules/sync/server/orchestrator.ts](../../src/modules/sync/server/orchestrator.ts) 整轮 | 45 分钟（新增环境变量 `JOB_RADAR_RUN_TIMEOUT_SECONDS`，上限 3600） | 和用户取消的信号合并 |
+| [src/modules/sync/server/orchestrator.ts](../../src/modules/sync/server/orchestrator.ts) 单个来源 | `JOB_RADAR_SOURCE_TIMEOUT_SECONDS`，默认 180 s | 包住整个 `crawlForSync`，执行槽能否释放不再取决于底层请求是否退出 |
+| [src/modules/crawling/engine/http.ts](../../src/modules/crawling/engine/http.ts) 单次请求 | 20 s | 从拿到 HTTP 额度开始计时，包括读取响应体 |
+| [src/modules/screening/server/classifier.ts](../../src/modules/screening/server/classifier.ts) 模型请求 | 60 s | 顺带修复这里的信号可能被垃圾回收的问题 |
+| [src/entrypoints/local-crawler.ts](../../src/entrypoints/local-crawler.ts) 单次抓取 | Worker 传来的 `deadlineMs` 减去 5 s | 本地进程先到期，主动返回错误，不等 Worker 一侧到期 |
 
 `withDeadline` 产生的 signal 必须通过 `withSyncSignal` 放进 AsyncLocalStorage，这样 `fetchSource`、`syncDelay` 和 `mapDetails` 读到的都是它。
 
@@ -79,25 +79,25 @@ export function withDeadline<T>(label: string, ms: number, parent: AbortSignal |
 ### 4.2 被放弃的抓取不能再写入
 
 - 一个来源到期后，`syncSource` 不再等待它的结果，所以职位表和候选表不会被写入。
-- 唯一可能迟到写入的是 [lib/detail-cache.ts](../lib/detail-cache.ts) 里的详情缓存。现有代码在写缓存之前已经调用了 `throwIfSyncCancelled()`，只要 4.1 节的 signal 正确放进了 AsyncLocalStorage，到期后这次检查就会抛错，缓存不会写入。需要为此加一个测试。
+- 唯一可能迟到写入的是 [src/modules/crawling/engine/detail-cache.ts](../../src/modules/crawling/engine/detail-cache.ts) 里的详情缓存。现有代码在写缓存之前已经调用了 `throwIfSyncCancelled()`，只要 4.1 节的 signal 正确放进了 AsyncLocalStorage，到期后这次检查就会抛错，缓存不会写入。需要为此加一个测试。
 - 进度只由 `syncSource` 写，被放弃的抓取不会再更新进度。
 
 本期**不引入**原方案的尝试编号和条件写入。等第二期出现任务级重试时再考虑。
 
 ### 4.3 本地抓取进程的健康检查与回收
 
-在 [scripts/local-crawler.mjs](../scripts/local-crawler.mjs) 里：
+在 [src/entrypoints/local-crawler.ts](../../src/entrypoints/local-crawler.ts) 里：
 
 - 新增 `GET /health` 接口，沿用现有的 Bearer 认证。返回 `{ active, heapUsedMb, heapLimitMb, eventLoopLagMs }`。事件循环延迟用 `perf_hooks.monitorEventLoopDelay` 统计，取 p99。
 - 新增 `GET /status?crawlId=`，返回这次抓取当前的状态：最后一个请求的 host+path、发出时间，以及正在进行中的请求数。Worker 在 `/crawl` 请求体里带上 `crawlId`（使用 `runId:sourceId`）。
 - 并发上限从 12 降到 6，与来源执行槽的数量一致。堆内存使用超过上限的 80% 时，新的 `/crawl` 请求直接返回 503；Worker 收到 503 时把这个来源记为失败，并写明“本地抓取进程内存不足”。
 
-在 [scripts/start-local.mjs](../scripts/start-local.mjs) 里：
+在 [tools/dev/start-local.mjs](../../tools/dev/start-local.mjs) 里：
 
 - 每 5 秒请求一次 `/health`，超时设为 3 秒。连续 3 次失败，就判定进程卡死，记录日志后 `kill('SIGKILL')`。现有的 exit 监听会负责重启。
 - 子进程的 `--max-old-space-size` 从 512 提高到 1024。
 
-在 Worker 里（[lib/local-crawl-client.ts](../lib/local-crawl-client.ts)）：
+在 Worker 里（[src/modules/sync/server/crawl-client.ts](../../src/modules/sync/server/crawl-client.ts)）：
 
 - 来源到期时，先尽量请求一次 `/status?crawlId=`（超时 2 秒），把结果写进错误信息和 `metrics_json`。下次卡住时，就能直接看出卡在哪一层。
 - 本地进程连接中断导致的失败，在本轮队列末尾**补跑一次**。前提是整轮剩余时间不少于来源期限。现在的错误信息写着“调度器将重试此来源”，但代码里其实没有重试，这里补上。
@@ -143,4 +143,4 @@ export function withDeadline<T>(label: string, ms: number, parent: AbortSignal |
 
 - [workerd：fetch 配合 AbortSignal.timeout 行为异常的社区讨论](https://www.answeroverflow.com/m/1140757781440368660)
 - [nodejs/node#57736：AbortSignal.any 内的 timeout 未触发](https://github.com/nodejs/node/issues/57736)
-- 代码：[调度](../lib/sync.ts) · [HTTP 限流](../lib/crawl-performance.ts) · [HTTP 请求](../lib/crawler-http.ts) · [本地进程](../scripts/local-crawler.mjs) · [本地监督器](../scripts/start-local.mjs) · [默认参数](../lib/sync-tuning.ts)
+- 代码：[调度](../../src/modules/sync/server/orchestrator.ts) · [HTTP 限流](../../src/modules/crawling/engine/performance.ts) · [HTTP 请求](../../src/modules/crawling/engine/http.ts) · [本地进程](../../src/entrypoints/local-crawler.ts) · [本地监督器](../../tools/dev/start-local.mjs) · [默认参数](../../src/platform/config.ts)

@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Globe2, Plus, Search, Trash2 } from "lucide-react";
 import { useLanguage } from "@/shared/i18n/language-provider";
-import type { WorkdayRateLimit } from "@/modules/crawling/index";
+import type { WorkdayRateLimit } from "@/modules/crawling";
 import { Source } from "@/modules/sources/ui/types";
 import { workdayCooldownText } from "@/modules/sync/ui/workday-cooldown";
 import { adapterName } from "@/modules/sources/ui/adapter-names";

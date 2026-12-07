@@ -16,26 +16,31 @@
 | --- | --- |
 | `npm run dev` | 启动开发服务器 |
 | `npm run build` | 编译前端和后端，产物写入 `dist/` |
-| `npm test` | 运行 `tests/*.test.mjs` 的全部单元测试，无需启动网站 |
-| `npm run test:navigation` | 在浏览器检查桌面和手机导航，需先启动本地网站 |
-| `npm run db:generate` | 根据 Drizzle schema 生成迁移文件 |
+| `npm run typecheck` / `npm run lint` | 类型检查；ESLint（含模块依赖规则） |
+| `npm test` | 全部单元测试，无需启动网站 |
+| `npm run smoke -- http://127.0.0.1:4173` | 检查页面与只读接口的字段结构，需先启动本地网站 |
+| `npm run test:integration -- http://127.0.0.1:4173` | 浏览器与接口集成检查，会写入并清理测试数据 |
+| `npm run db:generate` / `npm run db:migrate` | 根据 schema 生成迁移；执行尚未应用的迁移 |
 
-`npm run test:adapters` 也会运行完整单元测试。申请跟踪、简历管理和筛选设置的集成测试会写入测试数据或修改设置。运行这些检查时使用单独的本地测试库，具体命令见[本地部署指南](docs/operations.md)。
+集成检查会写入测试数据或修改设置，建议对单独的本地测试库运行，具体见[本地部署指南](docs/operations.md)。
 
 ## 代码在哪里
 
 | 目录 | 内容 |
 | --- | --- |
-| `app/`、`components/` | 职位、申请、简历、来源和同步记录页面，以及共享 UI |
-| `app/api/`、`app/mcp/`、`worker/` | HTTP 接口、MCP 工具和 Worker 入口 |
-| `lib/`、`data/` | 招聘来源适配器、同步与筛选逻辑，以及来源清单 |
-| `db/`、`drizzle/` | 数据库结构和按顺序应用的迁移 |
-| `scripts/` | 安装、构建、本地服务和来源维护命令 |
-| `scripts/source-diagnostics/` | 排查招聘接口、检查样本和采集页面资源的工具 |
-| `tests/`、`tests/integration/` | 单元测试、测试样本，以及需要运行中网站的集成检查 |
+| `src/app/` | 路由层：`(dashboard)/` 页面与外壳、`api/` 接口、`mcp/` |
+| `src/modules/` | 业务模块：jobs、sources、crawling（46 个适配器）、sync、screening、applications、resumes、catalog |
+| `src/platform/`、`src/shared/` | 运行时适配（Worker env、D1/R2、配置）；通用 UI、i18n 与工具 |
+| `src/entrypoints/` | Worker、本地抓取进程、每小时调度器 |
+| `db/` | 数据库结构与迁移 |
+| `tools/` | 本地启动、迁移、来源维护与诊断、复现工具 |
+| `tests/` | 单元测试、`integration/`、`smoke/` |
+
+模块划分、依赖规则和“加一个来源 / 加一个模块”的步骤见 [架构说明](docs/architecture.md)。
 
 ## 按任务查文档
 
-- 了解职位如何抓取、去重、审核和保留：[系统设计](docs/architecture.md) · [无日期职位判定](docs/design/undated-freshness.md) · [抓取并发与超时](docs/design/crawl-concurrency.md)
+- 了解代码结构、模块边界和扩展方式：[架构说明](docs/architecture.md) · [贡献指南](CONTRIBUTING.md)
+- 了解职位如何抓取、去重、审核和保留：[职位流水线](docs/design/job-pipeline.md) · [无日期职位判定](docs/design/undated-freshness.md) · [抓取并发与超时](docs/design/crawl-concurrency.md)
 - 对接职位、简历和申请数据：[接口参考](docs/api.md) · [申请分析口径](docs/design/application-analytics.md)
 - 添加或排查招聘来源：[支持的来源与验证命令](docs/sources.md) · [筛选设置](docs/design/screening-settings.md)

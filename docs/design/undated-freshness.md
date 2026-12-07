@@ -4,7 +4,7 @@
 
 ## 1. 问题
 
-对于没有发布日期的岗位，现在的做法（[lib/crawl-policy.ts](../lib/crawl-policy.ts)）是：按官网列表顺序取前 `UNKNOWN_DATE_LIMIT = 50` 条，用“首次发现时间”代替发布时间。这会产生两类误判：
+对于没有发布日期的岗位，现在的做法（[src/modules/crawling/engine/policy.ts](../../src/modules/crawling/engine/policy.ts)）是：按官网列表顺序取前 `UNKNOWN_DATE_LIMIT = 50` 条，用“首次发现时间”代替发布时间。这会产生两类误判：
 
 1. **基线误判。** 来源第一次被抓取时，列表上原本就有的岗位全部被当作新增。
 2. **挤入误判。** 列表前面有岗位下架后，原本排在第 51 名的旧岗位挤进前 50，因为我们第一次看到它，就把它当作新增。
@@ -38,7 +38,7 @@
 
 ### 4.1 岗位 ID 账本
 
-在 [db/schema.ts](../db/schema.ts) 中新增两张表，并生成迁移：
+在 [db/schema.ts](../../db/schema.ts) 中新增两张表，并生成迁移：
 
 ```
 source_postings   source_id, posting_key, first_seen_at, last_seen_at, last_position, first_run_id
@@ -48,12 +48,12 @@ source_snapshots  id, source_id, run_id, crawled_at, observed_count, scan_comple
                   索引 (source_id, crawled_at)
 ```
 
-- `posting_key` 等于归一化后的 `externalId`，规则和 [lib/job-storage.ts](../lib/job-storage.ts) 中 `sourceKey` 的 `normalize(job.externalId || url)` 一致。
+- `posting_key` 等于归一化后的 `externalId`，规则和 [src/modules/sync/server/ingest.ts](../../src/modules/sync/server/ingest.ts) 中 `sourceKey` 的 `normalize(job.externalId || url)` 一致。
 - `source_postings` 中 `last_seen_at` 早于 90 天的行，在每轮同步开始时清理。保留 90 天，是为了让下架后又重新挂出的旧岗位不会被当成新增。
 
 ### 4.2 抓取时观察整张列表
 
-新建 `lib/posting-ledger.ts`，用 AsyncLocalStorage 提供一个当前来源的账本上下文：
+新建 `src/modules/crawling/engine/posting-ledger.ts`，用 AsyncLocalStorage 提供一个当前来源的账本上下文：
 
 ```ts
 type LedgerContext = {
@@ -78,7 +78,7 @@ type LedgerContext = {
 
 ### 4.3 判定规则（纯函数）
 
-`classifyFreshness(input)` 放在 `lib/posting-ledger.ts` 里，不访问数据库：
+`classifyFreshness(input)` 放在 `src/modules/crawling/engine/posting-ledger.ts` 里，不访问数据库：
 
 ```
 输入：key, position, dateKind?, date?, known, prev（本来源最近一次 status=success 的快照，可为空）,
@@ -98,22 +98,22 @@ type LedgerContext = {
 9. `now - prev.crawled_at` 超过 `NEW_GAP_HOURS` → `uncertain`。
 10. 以上都不满足 → `new`，`appeared_after = prev.crawled_at`。
 
-常量：`NEW_GAP_HOURS = 36`，`ID_SCAN_LIMIT = 300`，`ID_SCAN_PAGES = 20`。都在 `lib/posting-ledger.ts` 中导出。
+常量：`NEW_GAP_HOURS = 36`，`ID_SCAN_LIMIT = 300`，`ID_SCAN_PAGES = 20`。都在 `src/modules/crawling/engine/posting-ledger.ts` 中导出。
 
 ### 4.4 数据流
 
-**Worker 抓取路径**（[lib/crawl-execution.ts](../lib/crawl-execution.ts)）：
+**Worker 抓取路径**（[src/modules/crawling/engine/execute.ts](../../src/modules/crawling/engine/execute.ts)）：
 
 1. 开始抓取前，从 D1 读取这个来源的 `known` 集合和 `prev` 快照。
 2. 用 `ledger.run(context, ...)` 包住 `crawlSource`，抓取过程在账本上下文里执行。
 
-**本地抓取进程路径**（[lib/local-crawl-client.ts](../lib/local-crawl-client.ts)、[scripts/local-crawler.mjs](../scripts/local-crawler.mjs)）：
+**本地抓取进程路径**（[src/modules/sync/server/crawl-client.ts](../../src/modules/sync/server/crawl-client.ts)、[src/entrypoints/local-crawler.ts](../../src/entrypoints/local-crawler.ts)）：
 
 1. 由 Worker 读取 `known` 和 `hasSnapshot`，放进 `/crawl` 的请求体里发给本地进程。
 2. 本地进程把 `observed` 和 `scanComplete` 放进返回结果里。
 3. 本地进程现在限制请求体不超过 25000 字符，这个上限要提高到 1 MB。
 
-**在 Worker 里写入**（[lib/sync.ts](../lib/sync.ts) 的 `syncSource`）：
+**在 Worker 里写入**（[src/modules/sync/server/orchestrator.ts](../../src/modules/sync/server/orchestrator.ts) 的 `syncSource`）：
 
 1. 抓取结束后，先用 `classifyFreshness` 算出每个岗位的 `freshness` 和 `appeared_after`，作为新字段传进 `upsertJobs` 的 Entry。**注意：判定依据必须是本轮写入之前的 `known` 和 `prev`。**
 2. 然后在同一个写入队列里依次执行两步：把 `observed` upsert 到 `source_postings`（新行写 `first_seen_at`，所有行更新 `last_seen_at` 和 `last_position`）；再插入一条 `source_snapshots` 记录，`status` 跟随这个来源的最终状态。
@@ -128,7 +128,7 @@ type LedgerContext = {
 
 ### 4.5 补充真实日期（逐个排查适配器）
 
-在 [lib/job-types.ts](../lib/job-types.ts) 的 `JobRecord` 中新增 `dateKind?: "published" | "updated" | "listed"`。没有这个字段，但有 `postedAt` 时，视为 `published`。
+在 [src/modules/crawling/adapters/types.ts](../../src/modules/crawling/adapters/types.ts) 的 `JobRecord` 中新增 `dateKind?: "published" | "updated" | "listed"`。没有这个字段，但有 `postedAt` 时，视为 `published`。
 
 需要排查的适配器：用 `grep "postedAt: null\|accept(null)"` 查找，目前包括 `dify`、`gem`、`netease`、`tiktok`、`bossCampus`、`eightfoldLegacy`、`luchentech`、`pinpoint`、`shlab`、`mihoyo` 和 Simplify。每个适配器检查四处：
 
@@ -153,7 +153,7 @@ type LedgerContext = {
 
 ## 6. 界面与查询
 
-- [lib/job-query.ts](../lib/job-query.ts) 和 [app/api/jobs/route.ts](../app/api/jobs/route.ts)：
+- [src/modules/jobs/server/job-query.ts](../../src/modules/jobs/server/job-query.ts) 和 [src/app/api/jobs/route.ts](../../src/app/api/jobs/route.ts)：
   - `new_today` 改为两部分之和：`published` 中 `posted_at` 在今天的，加上 `new` 中 `first_seen_at` 在今天的。
   - 岗位列表新增筛选参数 `freshness`，默认值为 `published,new,uncertain`，也就是不显示 `baseline`。
 - 岗位卡片上的标签：
@@ -162,8 +162,8 @@ type LedgerContext = {
   - `uncertain`：显示灰色的「疑似新增」，tooltip 写明原因：间隔较长、超出上次扫描范围，或者在其他来源出现得更早。为此，`classifyFreshness` 要同时返回一个 `reason` 码，存到 `jobs.freshness_reason` 字段。
   - `baseline`：显示「存量」。
 - 筛选栏增加一个「包含存量」开关。
-- 删除 [lib/crawler.ts](../lib/crawler.ts) 里现有的“发布日期未知：本轮最多取前 50 条……”警告，改为记录扫描情况：“已扫描 N 条（完整 / 截断）、新出现 M 条”。这些数字写进 `metrics_json`。
-- 所有新文案都要经过 `t()`，并在 [lib/ui-language.ts](../lib/ui-language.ts) 中补上英文。
+- 删除 [src/modules/crawling/crawl-source.ts](../../src/modules/crawling/crawl-source.ts) 里现有的“发布日期未知：本轮最多取前 50 条……”警告，改为记录扫描情况：“已扫描 N 条（完整 / 截断）、新出现 M 条”。这些数字写进 `metrics_json`。
+- 所有新文案都要经过 `t()`，并在 [src/shared/i18n/translate.ts](../../src/shared/i18n/translate.ts) 中补上英文。
 
 ## 7. 测试
 

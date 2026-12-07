@@ -1,5 +1,5 @@
-import { AI_POLICY, CLASSIFIER_VERSION, type JobDecision } from "../../screening/domain/classification";
-import { throwIfSyncCancelled } from "../../../shared/lib/cancellation";
+import { AI_POLICY, CLASSIFIER_VERSION, type JobDecision } from "@/modules/screening/domain/classification";
+import { throwIfSyncCancelled } from "@/shared/lib/cancellation";
 import { type JobRecord, type SourceRecord, hasPublicationDate, isInCrawlWindow, publicationTime, classifyFreshness, freshnessRank, normalizePostingKey, type Freshness, type FreshnessReason, type PostingSnapshot } from "@/modules/crawling";
 import { AwaitingClassification, createJobClassifier, candidateWrite, candidateDelete, SHORTLIST_VERSION, screeningIdentity } from "@/modules/screening";
 const DAY = 86_400_000;

@@ -1,6 +1,6 @@
 import { localCrawlerConfig } from "@/platform/config";
-import { currentSyncSignal, throwIfSyncCancelled } from "../../shared/lib/cancellation";
-import { DeadlineError, withDeadline } from "../../shared/lib/deadline";
+import { currentSyncSignal, throwIfSyncCancelled } from "@/shared/lib/cancellation";
+import { DeadlineError, withDeadline } from "@/shared/lib/deadline";
 import { currentCrawlWindow, executeCrawl, isBuiltInBoard, type LocalCrawlResult, crawlPerformance, type CrawlMetrics, type LocalCrawlerHealth, type SourceRecord, WorkdayRateLimitError, copyPostingScan, ledger } from "@/modules/crawling";
 import { currentScreeningRules } from "@/modules/screening";
 
