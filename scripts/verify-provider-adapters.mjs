@@ -1,7 +1,7 @@
 import fs from 'node:fs';
-import {loadLocalTypeScript} from './load-local-typescript.mjs';
-const {crawlSource}=loadLocalTypeScript('lib/crawler.ts');
-const {withCrawlWindow,dayWindow}=loadLocalTypeScript('lib/crawl-window.ts');
+import { crawlSource } from '../src/lib/crawler.ts';
+import { withCrawlWindow, dayWindow } from '../src/lib/crawl-window.ts';
+
 const tasks=[
  {name:'Greenhouse example: Imbue',url:'https://job-boards.greenhouse.io/imbue',adapter:'greenhouse'},
  {name:'Ashby example: Perplexity',url:'https://jobs.ashbyhq.com/Perplexity',adapter:'ashby'},

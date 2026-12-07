@@ -3,9 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { loadLocalTypeScript } from '../scripts/load-local-typescript.mjs';
+import { normalizeSource } from '../src/lib/crawler.ts';
 
-const { normalizeSource } = loadLocalTypeScript('lib/crawler.ts');
 const baseline = JSON.parse(fs.readFileSync('tests/fixtures/adapter-baseline.json', 'utf8'));
 const resolve = (url, requested) => {
   try { const r = normalizeSource(url, requested); return { adapter: r.adapter, fetchUrl: r.fetchUrl }; }
@@ -13,7 +12,7 @@ const resolve = (url, requested) => {
 };
 
 test('adapter IDs match the persisted baseline', () => {
-  const union = fs.readFileSync('lib/job-types.ts', 'utf8').match(/export type SourceAdapter =([^;]+);/)[1];
+  const union = fs.readFileSync('src/lib/job-types.ts', 'utf8').match(/export type SourceAdapter =([^;]+);/)[1];
   const ids = [...union.matchAll(/"([a-z_]+)"/g)].map(m => m[1]).sort();
   assert.deepEqual(ids, baseline.ids);
 });

@@ -5,9 +5,8 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
-import { superviseLocalCrawler } from "../local-crawler-supervisor.mjs";
-import { createLocalCrawler } from "../local-crawler.mjs";
-import { loadLocalTypeScript } from "../load-local-typescript.mjs";
+import { superviseLocalCrawler } from "../../tools/dev/local-crawler-supervisor.mjs";
+import { createLocalCrawler } from "../../src/entrypoints/local-crawler.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const cwd = fileURLToPath(new URL("./", import.meta.url));
@@ -19,8 +18,8 @@ const modes = peers.length ? peers : availableModes;
 const sourceSeconds = fast ? 8 : 180;
 const runSeconds = fast ? 4 : 60;
 const key = "deadline-fixture-only";
-const migrations = readdirSync(resolve(root, "drizzle")).filter(name => name.endsWith(".sql")).sort().map(name =>
-  readFileSync(resolve(root, "drizzle", name), "utf8").split("--> statement-breakpoint").map(sql => sql.trim()).filter(Boolean));
+const migrations = readdirSync(resolve(root, "db/migrations")).filter(name => name.endsWith(".sql")).sort().map(name =>
+  readFileSync(resolve(root, "db/migrations", name), "utf8").split("--> statement-breakpoint").map(sql => sql.trim()).filter(Boolean));
 mkdirSync(resolve(root, "outputs"), { recursive: true });
 const state = mkdtempSync(resolve(root, "outputs/deadline-acceptance-"));
 
@@ -64,7 +63,7 @@ async function run(mode, index) {
     sidecarPort = await listen(sidecar);
     fixtures.push(sidecar);
   } else if (mode === "workday") {
-    const { workdayRateLimit, WorkdayRateLimitError } = loadLocalTypeScript("lib/workday-rate-limit.ts");
+    const { workdayRateLimit, WorkdayRateLimitError } = await import("../../src/lib/workday-rate-limit.ts");
     const sidecar = createLocalCrawler({ key, filename: resolve(state, "workday-details.sqlite"), execute: async (_db, source, { metrics }) => {
       workdayCalls.push({ name: source.name, started: Date.now() });
       if (source.name === "NVIDIA" && workdayResponse !== "ok") {

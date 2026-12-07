@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import {loadLocalTypeScript} from './load-local-typescript.mjs';
-const {crawlSource}=loadLocalTypeScript('lib/crawler.ts');
+import { crawlSource } from '../src/lib/crawler.ts';
+
 const profiles=JSON.parse(fs.readFileSync('data/company-adapters.json','utf8'));
 const requested=JSON.parse(fs.readFileSync('outputs/requested-adapter-audit.json','utf8')).sources;
 const selected=requested.filter(s=>profiles.some(p=>p.name===s.name)&&(!process.argv[2]||process.argv.slice(2).includes(String(s.i))));

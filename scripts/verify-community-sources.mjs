@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {loadLocalTypeScript} from './load-local-typescript.mjs';
-const {communitySources}=loadLocalTypeScript('lib/community-crawlers.ts');
+import { communitySources } from '../src/lib/community-crawlers.ts';
+
 const base=process.argv[2]||'http://127.0.0.1:4173';
 async function json(path,options){const response=await fetch(base+path,{...options,signal:AbortSignal.timeout(180000)});const data=await response.json();return{response,data};}
 const before=(await json('/api/ai/status')).data;

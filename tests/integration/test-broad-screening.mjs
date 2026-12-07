@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {writeFileSync} from 'node:fs';
-import {loadLocalTypeScript} from '../../scripts/load-local-typescript.mjs';
 import {startBrowser} from '../../scripts/cdp-browser.mjs';
-const {AI_POLICY}=loadLocalTypeScript('lib/classification-types.ts');
+import { AI_POLICY } from '../../src/lib/classification-types.ts';
+
 const base=process.env.JOB_RADAR_URL||'http://127.0.0.1:4173',marker='broad-screening-'+randomUUID(),now=new Date().toISOString();
 const quote='We offer visa sponsorship for this position.';
 const fixtures=[
@@ -16,7 +16,7 @@ const fixtures=[
  {category:'software_engineering',title:'Software Engineer New Grad',country:'US',extra:'Visa sponsorship may be considered.'},
 ];
 const sql=value=>`'${String(value).replaceAll("'","''")}'`;
-function execute(command){execFileSync(process.execPath,['--import','./scripts/wrangler-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',command],{stdio:['ignore','pipe','pipe'],timeout:60000});}
+function execute(command){execFileSync(process.execPath,['--import','./tools/dev/wrangler-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',command],{stdio:['ignore','pipe','pipe'],timeout:60000});}
 async function api(path){
  for(let attempt=0;attempt<3;attempt++){
   let response;try{response=await fetch(base+path,{signal:AbortSignal.timeout(15000)});}catch(error){if(attempt===2)throw error;await new Promise(r=>setTimeout(r,250));continue;}

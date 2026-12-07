@@ -1,5 +1,5 @@
 import { existsSync, writeFileSync } from "node:fs";
-import { createLocalCrawler } from "../local-crawler.mjs";
+import { createLocalCrawler } from "../../src/entrypoints/local-crawler.ts";
 
 process.once("message", ({ port, key, filename }) => {
   const marker = filename + ".blocked";

@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadLocalTypeScript } from '../scripts/load-local-typescript.mjs';
-const { shlab, huawei, kuaishouCampus, beisenPb, pinpoint, eightfoldLegacy, phenom, avature, staticArray, htmlDiv } = loadLocalTypeScript('lib/expanded-crawlers.ts');
-const { canonicalUrl } = loadLocalTypeScript('lib/job-storage.ts');
-const { crawlSource, normalizeSource } = loadLocalTypeScript('lib/crawler.ts');
-const { oracle } = loadLocalTypeScript('lib/company-crawlers.ts');
-const { withCrawlWindow, dayWindow } = loadLocalTypeScript('lib/crawl-window.ts');
+import { shlab, huawei, kuaishouCampus, beisenPb, pinpoint, eightfoldLegacy, phenom, avature, staticArray, htmlDiv } from '../src/lib/expanded-crawlers.ts';
+import { canonicalUrl } from '../src/lib/job-storage.ts';
+import { crawlSource, normalizeSource } from '../src/lib/crawler.ts';
+import { oracle } from '../src/lib/company-crawlers.ts';
+import { withCrawlWindow, dayWindow } from '../src/lib/crawl-window.ts';
+
 const today = fn => withCrawlWindow(dayWindow(new Date('2026-11-18T12:00:00Z')), fn);
 const source = { id: 900, name: 'Fixture', url: 'https://employer.test/careers', adapter: 'auto' };
 const description = 'Build distributed backend systems using Python, C++ and Kubernetes.';

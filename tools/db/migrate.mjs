@@ -10,8 +10,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { projectRoot, runtimeRoot } from "../../scripts/wrangler-env.mjs";
-import { LOCAL_D1, MIGRATIONS_DIR } from "../../scripts/local-bindings.mjs";
+import { projectRoot, runtimeRoot } from "../dev/wrangler-env.mjs";
+import { LOCAL_D1, MIGRATIONS_DIR } from "../dev/local-bindings.mjs";
 
 const args = process.argv.slice(2);
 const state = path.resolve(projectRoot, process.env.JOB_RADAR_LOCAL_STATE_DIR || ".wrangler/state");

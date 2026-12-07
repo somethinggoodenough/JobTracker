@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
-const {githubListingsUrl,parseCommunityListings,parseSimplifyDetail,githubJobs}=loadLocalTypeScript('lib/community-crawlers.ts');
-const {normalizeSource,crawlSource}=loadLocalTypeScript('lib/crawler.ts');
-const {dayWindow,withCrawlWindow}=loadLocalTypeScript('lib/crawl-window.ts');
-const {withSyncSignal}=loadLocalTypeScript('lib/sync-control.ts');
+import { githubListingsUrl, parseCommunityListings, parseSimplifyDetail, githubJobs } from '../src/lib/community-crawlers.ts';
+import { normalizeSource, crawlSource } from '../src/lib/crawler.ts';
+import { dayWindow, withCrawlWindow } from '../src/lib/crawl-window.ts';
+import { withSyncSignal } from '../src/shared/lib/cancellation.ts';
+
 const window=dayWindow(new Date('2026-11-18T12:00:00Z'));
 const source={id:1,name:'Community jobs',url:'https://github.com/SimplifyJobs/Summer2027-Internships',adapter:'auto'};
 const uid=i=>`00000000-0000-4000-8000-${String(i).padStart(12,'0')}`;

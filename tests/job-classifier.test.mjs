@@ -2,21 +2,21 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
-const {ruleRejection,parseDecision,classificationKey,createJobClassifier}=loadLocalTypeScript('lib/job-classifier.ts');
-const {reviewStoredJobs}=loadLocalTypeScript('lib/job-review.ts');
-const {withSyncSignal}=loadLocalTypeScript('lib/sync-control.ts');
-const {jobQuery}=loadLocalTypeScript('lib/job-query.ts');
-const {estimateAiCost}=loadLocalTypeScript('lib/ai-cost.ts');
-const {AI_POLICY}=loadLocalTypeScript('lib/classification-types.ts');
-const {readAnalysis,jobCategories}=loadLocalTypeScript('lib/classification-types.ts');
-const {localShortlist}=loadLocalTypeScript('lib/local-shortlist.ts');
-const {confirmedUsSponsorship,assessUsSponsorship}=loadLocalTypeScript('lib/sponsorship.ts');
+import { ruleRejection, parseDecision, classificationKey, createJobClassifier } from '../src/lib/job-classifier.ts';
+import { reviewStoredJobs } from '../src/lib/job-review.ts';
+import { withSyncSignal } from '../src/shared/lib/cancellation.ts';
+import { jobQuery } from '../src/lib/job-query.ts';
+import { estimateAiCost } from '../src/lib/ai-cost.ts';
+import { AI_POLICY } from '../src/lib/classification-types.ts';
+import { readAnalysis, jobCategories } from '../src/lib/classification-types.ts';
+import { localShortlist } from '../src/lib/local-shortlist.ts';
+import { confirmedUsSponsorship, assessUsSponsorship } from '../src/lib/sponsorship.ts';
+
 const job={externalId:'1',company:'Example',title:'Backend Engineer - New Grad',location:'New York, United States',canonicalUrl:'https://example.invalid/1',description:'New Grad engineering role. Build backend services using Python and PostgreSQL. Location: United States.',postedAt:new Date().toISOString()};
 const decision={accepted:true,categories:['backend_distributed'],careerLevel:'new_grad',countries:['US'],techStack:[{name:'Python',evidence:'using Python and PostgreSQL'}],roleEvidence:'backend services',levelEvidence:'New Grad',locationEvidence:'United States',reason:'美国后端应届岗位'};
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
- for(const name of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('drizzle/'+name,'utf8'));
+ for(const name of fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('db/migrations/'+name,'utf8'));
  const db={prepare(sql){return{bind(...values){return{async first(){return sqlite.prepare(sql).get(...values)||null;},async all(){return{results:sqlite.prepare(sql).all(...values)};},async run(){const result=sqlite.prepare(sql).run(...values);return{meta:{changes:Number(result.changes),last_row_id:Number(result.lastInsertRowid)}};}};}};}};
  return{db,sqlite};
 }

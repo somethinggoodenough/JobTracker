@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import {loadLocalTypeScript} from '../load-local-typescript.mjs';
-const {careerSession}=loadLocalTypeScript('lib/career-session.ts');
+import { careerSession } from '../../src/lib/career-session.ts';
+
 const session=careerSession(), post=body=>({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const tasks={
  tiktok:()=>fetch('https://api.lifeattiktok.com/api/v1/public/supplier/search/job/posts',{...post({recruitment_id_list:[],job_category_id_list:[],subject_id_list:[],location_code_list:[],keyword:'',limit:50,offset:0}),headers:{'user-agent':'Mozilla/5.0 (compatible; JobRadar/1.0)','content-type':'application/json',origin:'https://lifeattiktok.com',referer:'https://lifeattiktok.com/','website-path':'tiktok'}}),

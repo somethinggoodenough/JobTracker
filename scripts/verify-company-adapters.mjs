@@ -1,25 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import ts from 'typescript';
-import { createRequire } from 'node:module';
-const nativeRequire = createRequire(import.meta.url);
-const cache = new Map();
-// Compile only local TypeScript modules; this never evaluates downloaded pages.
-function localRequire(filename) {
-  if (cache.has(filename)) return cache.get(filename).exports;
-  if (filename.endsWith('.json')) return JSON.parse(fs.readFileSync(filename, 'utf8'));
-  const module = { exports: {} }; cache.set(filename, module);
-  const code = ts.transpileModule(fs.readFileSync(filename,'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true,resolveJsonModule:true}}).outputText;
-  const require = name => {
-    if (!name.startsWith('.') && !name.startsWith('@/')) return nativeRequire(name);
-    let resolved = name.startsWith('@/') ? path.resolve(name.slice(2)) : path.resolve(path.dirname(filename), name);
-    if (!fs.existsSync(resolved)) resolved += '.ts';
-    return localRequire(resolved);
-  };
-  new Function('require','exports','module',code)(require,module.exports,module);
-  return module.exports;
-}
-const {crawlSource}=localRequire(path.resolve('lib/crawler.ts'));
+import { crawlSource } from '../src/lib/crawler.ts';
 const profiles=JSON.parse(fs.readFileSync('data/company-adapters.json','utf8'));
 const names=process.argv.slice(2);
 const candidates=profiles.filter(p=>!names.length||names.includes(p.name));

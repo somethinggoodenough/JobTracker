@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCipheriv} from 'node:crypto';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
-const {feishu,antgroup,moka,decodeMoka,netease,salesforce,tiktok}=loadLocalTypeScript('lib/additional-crawlers.ts');
-const {assignedJson,careerSession}=loadLocalTypeScript('lib/career-session.ts');
-const {crawlSource,normalizeSource}=loadLocalTypeScript('lib/crawler.ts');
-const {withCrawlWindow,dayWindow}=loadLocalTypeScript('lib/crawl-window.ts');
+import { feishu, antgroup, moka, decodeMoka, netease, salesforce, tiktok } from '../src/lib/additional-crawlers.ts';
+import { assignedJson, careerSession } from '../src/lib/career-session.ts';
+import { crawlSource, normalizeSource } from '../src/lib/crawler.ts';
+import { withCrawlWindow, dayWindow } from '../src/lib/crawl-window.ts';
+
 const window=dayWindow(new Date('2026-11-17T12:00:00Z'));
 const source={id:800,name:'Fixture',url:'https://company.test/campus/position/list',adapter:'auto'};
 const today=fn=>withCrawlWindow(window,fn);

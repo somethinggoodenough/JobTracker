@@ -2,11 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
-import { loadLocalTypeScript } from '../scripts/load-local-typescript.mjs';
+import { applicationAnalytics, buildAnalyticsItem, GHOST_DAYS } from '../src/lib/application-analytics.ts';
+import { kpis, weekly, funnel, skillGaps, groupRows, linkedItems, timeRange } from '../src/lib/application-analytics-view.ts';
+import { normalizeTechnologies } from '../src/lib/tech-aliases.ts';
 
-const { applicationAnalytics, buildAnalyticsItem, GHOST_DAYS } = loadLocalTypeScript('lib/application-analytics.ts');
-const { kpis, weekly, funnel, skillGaps, groupRows, linkedItems, timeRange } = loadLocalTypeScript('lib/application-analytics-view.ts');
-const { normalizeTechnologies } = loadLocalTypeScript('lib/tech-aliases.ts');
 const now = new Date('2026-11-18T12:00:00Z');
 const days = (ago = 0, offsetMs = 0) => new Date(now.getTime() - ago * 86400000 + offsetMs).toISOString();
 const snapshot = (version = 1, tech_stack = ['Go', 'Python', 'Redis']) => JSON.stringify({
@@ -74,8 +73,8 @@ test('analytics normalizes both skill lists, covers missing-data cases and scope
 test('analytics joins job discovery first, falls back to live jobs, and returns only submitted details', async () => {
  const sqlite = new DatabaseSync(':memory:');
  try {
-  for (const file of fs.readdirSync('drizzle').filter(name => name.endsWith('.sql')).sort()) {
-   sqlite.exec(fs.readFileSync('drizzle/' + file, 'utf8'));
+  for (const file of fs.readdirSync('db/migrations').filter(name => name.endsWith('.sql')).sort()) {
+   sqlite.exec(fs.readFileSync('db/migrations/'+ file, 'utf8'));
   }
   const db = { prepare(sql) { return { async all() { return { results: sqlite.prepare(sql).all() }; } }; } };
   sqlite.exec("INSERT INTO sources(id,name,url) VALUES(1,'Example','https://example.test')");

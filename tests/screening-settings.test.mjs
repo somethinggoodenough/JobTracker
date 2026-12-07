@@ -2,20 +2,20 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
-const {DEFAULT_SCREENING,AI_RESPONSE_CONTRACT}=loadLocalTypeScript('lib/screening-defaults.ts');
-const {parseScreeningInput,screeningSettings,saveScreeningSettings,ScreeningConflictError}=loadLocalTypeScript('lib/screening-settings.ts');
-const {withScreeningRules,currentScreeningRules}=loadLocalTypeScript('lib/screening-context.ts');
-const {localShortlist}=loadLocalTypeScript('lib/local-shortlist.ts');
-const {ruleRejection,classificationKey,createJobClassifier,parseDecision}=loadLocalTypeScript('lib/job-classifier.ts');
-const {bossCampus}=loadLocalTypeScript('lib/expanded-crawlers.ts');
+import { DEFAULT_SCREENING, AI_RESPONSE_CONTRACT } from '../src/lib/screening-defaults.ts';
+import { parseScreeningInput, screeningSettings, saveScreeningSettings, ScreeningConflictError } from '../src/lib/screening-settings.ts';
+import { withScreeningRules, currentScreeningRules } from '../src/lib/screening-context.ts';
+import { localShortlist } from '../src/lib/local-shortlist.ts';
+import { ruleRejection, classificationKey, createJobClassifier, parseDecision } from '../src/lib/job-classifier.ts';
+import { bossCampus } from '../src/lib/expanded-crawlers.ts';
+
 const fresh=()=>structuredClone(DEFAULT_SCREENING);
 const input=()=>({...fresh(),version:1});
 const job={externalId:'1',company:'Fixture',title:'Backend Engineer New Grad',location:'United States',canonicalUrl:'https://employer.test/1',description:'New Grad role. Build backend systems with Python. Requirements: 0-2 years experience.'};
 const decision={accepted:true,categories:['backend_distributed'],careerLevel:'new_grad',countries:['US'],techStack:[{name:'Python',evidence:'with Python'}],roleEvidence:'Backend Engineer',levelEvidence:'New Grad',locationEvidence:'United States',reason:'相关应届岗位'};
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
- for(const file of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('drizzle/'+file,'utf8'));
+ for(const file of fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('db/migrations/'+file,'utf8'));
  const db={prepare(sql){let values=[];const statement={bind(...v){values=v;return statement;},async first(){return sqlite.prepare(sql).get(...values)||null;},async all(){return{results:sqlite.prepare(sql).all(...values)};},async run(){const r=sqlite.prepare(sql).run(...values);return{meta:{changes:Number(r.changes),last_row_id:Number(r.lastInsertRowid)}};}};return statement;}};
  return{db,sqlite};
 }

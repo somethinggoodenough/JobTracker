@@ -2,10 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {loadLocalTypeScript} from './load-local-typescript.mjs';
-const {ruleRejection}=loadLocalTypeScript('lib/job-classifier.ts');
-const {localShortlist}=loadLocalTypeScript('lib/local-shortlist.ts');
-const {dayWindow,isInCrawlWindow}=loadLocalTypeScript('lib/crawl-window.ts');
+import { ruleRejection } from '../src/lib/job-classifier.ts';
+import { localShortlist } from '../src/lib/local-shortlist.ts';
+import { dayWindow, isInCrawlWindow } from '../src/lib/crawl-window.ts';
+
 let result;
 for(const filename of fs.readdirSync('outputs').filter(n=>n.startsWith('before-ai-filter-')&&n.endsWith('.sqlite'))){
  const db=new DatabaseSync(path.join('outputs',filename),{readOnly:true});

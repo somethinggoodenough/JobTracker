@@ -2,14 +2,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
 import {samplePdf} from './fixtures/resume-pdf.mjs';
-const {resumeInput,resumeLocalTime,resumeLocalToIso,ResumeInputError}=loadLocalTypeScript('lib/resume-types.ts');
-const {createResume,getResume,updateResume,deleteResume,listResumes,resumePdfResponse,ResumeConflict,ResumeNotFound}=loadLocalTypeScript('lib/resumes.ts');
-const {MAX_PDF_BYTES,MAX_RESUME_REQUEST_BYTES,validateResumePdf,readResumeRequest}=loadLocalTypeScript('lib/resume-pdf.ts');
+import { resumeInput, resumeLocalTime, resumeLocalToIso, ResumeInputError } from '../src/lib/resume-types.ts';
+import { createResume, getResume, updateResume, deleteResume, listResumes, resumePdfResponse, ResumeConflict, ResumeNotFound } from '../src/lib/resumes.ts';
+import { MAX_PDF_BYTES, MAX_RESUME_REQUEST_BYTES, validateResumePdf, readResumeRequest } from '../src/lib/resume-pdf.ts';
+
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
- for(const file of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('drizzle/'+file,'utf8'));
+ for(const file of fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('db/migrations/'+file,'utf8'));
  const db={prepare(sql){let values=[];return{bind(...args){values=args;return this;},async first(){return sqlite.prepare(sql).get(...values)||null;},async all(){return{results:sqlite.prepare(sql).all(...values)};},async run(){const result=sqlite.prepare(sql).run(...values);return{meta:{changes:Number(result.changes),last_row_id:Number(result.lastInsertRowid)}};}};}};
  return{db,sqlite};
 }

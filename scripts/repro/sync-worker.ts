@@ -1,13 +1,13 @@
-import { runSync } from "../../lib/sync";
-import { crawlForSync } from "../../lib/local-crawl-client";
-import { detailCache, mapDetails } from "../../lib/detail-cache";
-import type { JobRecord } from "../../lib/job-types";
+import { runSync } from "../../src/lib/sync";
+import { crawlForSync } from "../../src/platform/local-crawler/client";
+import { detailCache, mapDetails } from "../../src/lib/detail-cache";
+import type { JobRecord } from "../../src/lib/job-types";
 import profiles from "../../data/company-adapters.json";
-import { POST as streamSync } from "../../app/api/sync/route";
-import { GET as progress } from "../../app/api/sync/progress/route";
-import { SYNC_HEARTBEAT_SOURCE } from "../../lib/sync-lifecycle";
+import { POST as streamSync } from "../../src/app/api/sync/route";
+import { GET as progress } from "../../src/app/api/sync/progress/route";
+import { SYNC_HEARTBEAT_SOURCE } from "../../src/lib/sync-lifecycle";
 import registry from "../../data/source-registry.json";
-import { POST as verifySource } from "../../app/api/sources/[id]/route";
+import { POST as verifySource } from "../../src/app/api/sources/[id]/route";
 
 type FixtureEnv = { DB: D1Database; FIXTURE_PORT: string; FIXTURE_MODE: "direct" | "local" | "run" | "restart" | "disconnect" | "workday" };
 
