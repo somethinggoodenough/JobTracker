@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
 import fs from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-const {selectedApplicationResume}=loadLocalTypeScript('lib/application-resume.ts');
-const {applicationInput,positiveId,isApplicationStatus}=loadLocalTypeScript('lib/application-types.ts');
+import { selectedApplicationResume } from '../src/modules/applications/server/resume-snapshot.ts';
+import { applicationInput, positiveId, isApplicationStatus } from '../src/modules/applications/domain/types.ts';
+
 const valid={resume:' resume-v3.pdf ',email:' me@example.com ',status:'applied',applied_at:'2026-11-17T10:30:00-05:00',status_at:'2026-11-17T10:35:00-05:00',version:1};
 test('Application dates retain explicit timezone, and draft fields can be blank',()=>{
  const input=applicationInput(valid); assert.equal(input.appliedAt,'2026-11-17T15:30:00.000Z');
@@ -28,7 +28,7 @@ test('Resume choices distinguish keeping the saved version, selecting and explic
 });
 
 test('Application resume metadata comes from the library and rejects deleted or outdated choices',async()=>{
- const sqlite=new DatabaseSync(':memory:');for(const f of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('drizzle/'+f,'utf8'));
+ const sqlite=new DatabaseSync(':memory:');for(const f of fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('db/migrations/'+f,'utf8'));
  const db={prepare(sql){let values=[];return{bind(...args){values=args;return this;},async first(){return sqlite.prepare(sql).get(...values)||null;}};}};
  try{
  sqlite.prepare("INSERT INTO resumes(name,target_role,created_at,tech_stack,content,pdf_name,pdf_key,recorded_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)").run('Backend v1','Backend intern','2026-11-18T12:00:00Z','["Go","PostgreSQL"]','Private body','resume.pdf','private/storage/key','2026-11-18','2026-11-18');

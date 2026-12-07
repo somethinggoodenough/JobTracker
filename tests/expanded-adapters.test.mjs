@@ -1,11 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadLocalTypeScript } from '../scripts/load-local-typescript.mjs';
-const { shlab, huawei, kuaishouCampus, beisenPb, pinpoint, eightfoldLegacy, phenom, avature, staticArray, htmlDiv } = loadLocalTypeScript('lib/expanded-crawlers.ts');
-const { canonicalUrl } = loadLocalTypeScript('lib/job-storage.ts');
-const { crawlSource, normalizeSource } = loadLocalTypeScript('lib/crawler.ts');
-const { oracle } = loadLocalTypeScript('lib/company-crawlers.ts');
-const { withCrawlWindow, dayWindow } = loadLocalTypeScript('lib/crawl-window.ts');
+import { shlab } from '../src/modules/crawling/adapters/company/shlab.ts';
+import { huawei } from '../src/modules/crawling/adapters/company/huawei.ts';
+import { kuaishouCampus } from '../src/modules/crawling/adapters/company/kuaishou-campus.ts';
+import { beisenPb } from '../src/modules/crawling/adapters/ats/beisen-pb.ts';
+import { pinpoint } from '../src/modules/crawling/adapters/ats/pinpoint.ts';
+import { eightfoldLegacy } from '../src/modules/crawling/adapters/ats/eightfold-legacy.ts';
+import { phenom } from '../src/modules/crawling/adapters/ats/phenom.ts';
+import { avature, htmlDiv } from '../src/modules/crawling/adapters/ats/avature.ts';
+import { staticArray } from '../src/modules/crawling/adapters/company/luchentech.ts';
+import { canonicalUrl } from '../src/modules/sync/server/ingest.ts';
+import { crawlSource, normalizeSource } from '../src/modules/crawling/crawl-source.ts';
+import { oracle } from '../src/modules/crawling/adapters/ats/oracle.ts';
+import { withCrawlWindow, dayWindow } from '../src/modules/crawling/engine/window.ts';
+
 const today = fn => withCrawlWindow(dayWindow(new Date('2026-11-18T12:00:00Z')), fn);
 const source = { id: 900, name: 'Fixture', url: 'https://employer.test/careers', adapter: 'auto' };
 const description = 'Build distributed backend systems using Python, C++ and Kubernetes.';

@@ -24,7 +24,7 @@
     ],
     "paths": {
       "@/*": [
-        "./*"
+        "./src/*"
       ]
     },
     "types": [
@@ -46,7 +46,7 @@
     "dist",
     ".vinext",
     ".wrangler",
-    ".sites-runtime",
+    ".runtime",
     "outputs",
     "work"
   ]

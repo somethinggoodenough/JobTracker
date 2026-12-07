@@ -55,3 +55,6 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# Local runtime state (wrangler logs/registries, crawler bindings)
+/.runtime/

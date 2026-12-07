@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDetailStore } from '../scripts/local-crawler.mjs';
-import { loadLocalTypeScript } from '../scripts/load-local-typescript.mjs';
-const { crawlSource } = loadLocalTypeScript('lib/crawler.ts');
-const { detailCache } = loadLocalTypeScript('lib/detail-cache.ts');
-const { requestLimiter, crawlMetrics, crawlPerformance } = loadLocalTypeScript('lib/crawl-performance.ts');
-const { dayWindow, withCrawlWindow } = loadLocalTypeScript('lib/crawl-window.ts');
-const { numberedPages } = loadLocalTypeScript('lib/list-pages.ts');
-const { fetchSource } = loadLocalTypeScript('lib/crawler-http.ts');
-const { workdayRateLimit, WorkdayRateLimitError, WORKDAY_REQUEST_GAP_MS } = loadLocalTypeScript('lib/workday-rate-limit.ts');
+import { openDetailStore } from '../src/entrypoints/local-crawler.ts';
+import { withSyncSignal } from '../src/shared/lib/cancellation.ts';
+import { crawlSource } from '../src/modules/crawling/crawl-source.ts';
+import { detailCache } from '../src/modules/crawling/engine/detail-cache.ts';
+import { requestLimiter, crawlMetrics, crawlPerformance } from '../src/modules/crawling/engine/performance.ts';
+import { dayWindow, withCrawlWindow } from '../src/modules/crawling/engine/window.ts';
+import { numberedPages } from '../src/modules/crawling/engine/list-pages.ts';
+import { fetchSource } from '../src/modules/crawling/engine/http.ts';
+import { workdayRateLimit, WorkdayRateLimitError, WORKDAY_REQUEST_GAP_MS } from '../src/modules/crawling/engine/workday-rate-limit.ts';
 
 test('Warm crawl skips unchanged details, refreshes revised details and keeps the publication window', async t => {
   const store = openDetailStore(':memory:');
@@ -101,7 +101,6 @@ test('A Workday 429 captures Retry-After and stops queued details without short 
     }
     return Response.json({ ok: true });
   });
-  const { withSyncSignal } = loadLocalTypeScript('lib/sync-control.ts');
   const signal = new AbortController().signal;
   const result = await withSyncSignal(signal, () => crawlPerformance.run({ metrics, limit: requestLimiter(3) }, () =>
     Promise.allSettled([fetchSource(url.href), fetchSource(url.origin + '/detail'), fetchSource('https://example.com/jobs')])));

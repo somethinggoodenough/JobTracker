@@ -1,14 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createLocalCrawler } from '../scripts/local-crawler.mjs';
-import { loadLocalTypeScript } from '../scripts/load-local-typescript.mjs';
+import { createLocalCrawler } from '../src/entrypoints/local-crawler.ts';
 import { localD1 } from './local-d1.mjs';
+import { createPostingSelection } from '../src/modules/crawling/engine/policy.ts';
+import { dayWindow, withCrawlWindow } from '../src/modules/crawling/engine/window.ts';
+import { upsertJob } from '../src/modules/sync/server/ingest.ts';
+import { createJobClassifier } from '../src/modules/screening/server/classifier.ts';
+import * as lib from '../src/modules/crawling/engine/posting-ledger.ts';
 
-const lib = loadLocalTypeScript('lib/posting-ledger.ts');
-const { createPostingSelection } = loadLocalTypeScript('lib/crawl-policy.ts');
-const { dayWindow, withCrawlWindow } = loadLocalTypeScript('lib/crawl-window.ts');
-const { upsertJob } = loadLocalTypeScript('lib/job-storage.ts');
-const { createJobClassifier } = loadLocalTypeScript('lib/job-classifier.ts');
 const now = Date.parse('2026-11-19T19:00:00Z'), hour = 3600_000;
 const stamp = new Date(now).toISOString(), ago = hours => new Date(now-hours*hour).toISOString();
 const prev = {crawled_at:ago(5),observed_count:60,scan_complete:1};

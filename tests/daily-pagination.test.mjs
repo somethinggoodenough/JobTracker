@@ -1,12 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
-const {dayWindow,withCrawlWindow,isInCrawlWindow,currentCrawlWindow,publicationTime}=loadLocalTypeScript('lib/crawl-window.ts');
-const {jobQuery,pagination}=loadLocalTypeScript('lib/job-query.ts');
-const {AI_POLICY}=loadLocalTypeScript('lib/classification-types.ts');
-const {crawlSource}=loadLocalTypeScript('lib/crawler.ts');
-const {eightfold,tencent}=loadLocalTypeScript('lib/company-crawlers.ts');
+import { dayWindow, withCrawlWindow, isInCrawlWindow, currentCrawlWindow, publicationTime } from '../src/modules/crawling/engine/window.ts';
+import { jobQuery, pagination } from '../src/modules/jobs/server/job-query.ts';
+import { AI_POLICY } from '../src/modules/screening/domain/classification.ts';
+import { crawlSource } from '../src/modules/crawling/crawl-source.ts';
+import { eightfold } from '../src/modules/crawling/adapters/ats/eightfold.ts';
+import { tencent } from '../src/modules/crawling/adapters/company/tencent.ts';
+
 const window=dayWindow(new Date('2026-11-17T12:00:00Z'));
 
 test('Today uses New York midnight, excludes yesterday/future, and handles date-only fields',()=>{

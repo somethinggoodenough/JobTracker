@@ -1,0 +1,1490 @@
+{
+ "ids": [
+  "alibaba",
+  "amazon",
+  "antgroup",
+  "apple",
+  "ashby",
+  "auto",
+  "avature",
+  "baidu",
+  "beisen",
+  "beisen_pb",
+  "boss_campus",
+  "comeet",
+  "dify",
+  "eightfold",
+  "eightfold_legacy",
+  "feishu",
+  "gem",
+  "github_jobs",
+  "google",
+  "greenhouse",
+  "huawei",
+  "jdcom",
+  "jibe",
+  "jsonld",
+  "kuaishou",
+  "kuaishou_campus",
+  "lever",
+  "luchentech",
+  "meituan",
+  "meta",
+  "mihoyo",
+  "moka",
+  "netease",
+  "oracle",
+  "paycor",
+  "phenom",
+  "pinpoint",
+  "salesforce",
+  "shlab",
+  "smartrecruiters",
+  "tencent",
+  "tiktok",
+  "workable",
+  "workday",
+  "xiaohongshu",
+  "xiaomi"
+ ],
+ "auto": {
+  "https://01ai.jobs.feishu.cn/index/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://01ai.jobs.feishu.cn/index/position/list"
+  },
+  "https://360campus.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://360campus.zhiye.com/jobs"
+  },
+  "https://agirobot.jobs.feishu.cn/socialrecruitment/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://agirobot.jobs.feishu.cn/socialrecruitment/position/list"
+  },
+  "https://allenai.org/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://allenai.org/careers"
+  },
+  "https://app.mokahr.com/apply/moonshot/148506": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/apply/moonshot/148506"
+  },
+  "https://app.mokahr.com/campus-recruitment/4paradigm/58145": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/4paradigm/58145"
+  },
+  "https://app.mokahr.com/campus-recruitment/baai/42174": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/baai/42174"
+  },
+  "https://app.mokahr.com/campus-recruitment/biren/44727": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/biren/44727"
+  },
+  "https://app.mokahr.com/campus-recruitment/cambricon/44201": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/cambricon/44201"
+  },
+  "https://app.mokahr.com/campus-recruitment/enflame/168420": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/enflame/168420"
+  },
+  "https://app.mokahr.com/campus-recruitment/hygon/169939": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/hygon/169939"
+  },
+  "https://app.mokahr.com/campus-recruitment/iluvatar/44785": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/iluvatar/44785"
+  },
+  "https://app.mokahr.com/campus-recruitment/step/94905": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/step/94905"
+  },
+  "https://app.mokahr.com/social-recruitment/high-flyer/140576": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/social-recruitment/high-flyer/140576"
+  },
+  "https://app.mokahr.com/social-recruitment/zphz/148983": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/social-recruitment/zphz/148983"
+  },
+  "https://apply.careers.microsoft.com/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://apply.careers.microsoft.com/careers"
+  },
+  "https://apply.workable.com/cloudlinux-1/": {
+   "adapter": "workable",
+   "fetchUrl": "https://apply.workable.com/cloudlinux-1/"
+  },
+  "https://apply.workable.com/huggingface/": {
+   "adapter": "workable",
+   "fetchUrl": "https://apply.workable.com/huggingface/"
+  },
+  "https://approaching-ai.com/": {
+   "adapter": "auto",
+   "fetchUrl": "https://approaching-ai.com/"
+  },
+  "https://ayarlabs.com/careers/": {
+   "adapter": "auto",
+   "fetchUrl": "https://ayarlabs.com/careers/"
+  },
+  "https://broadcom.wd1.myworkdayjobs.com/External_Career": {
+   "adapter": "workday",
+   "fetchUrl": "https://broadcom.wd1.myworkdayjobs.com/External_Career"
+  },
+  "https://builtin.com/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://builtin.com/jobs"
+  },
+  "https://campus-talent.alibaba.com/campus/position": {
+   "adapter": "auto",
+   "fetchUrl": "https://campus-talent.alibaba.com/campus/position"
+  },
+  "https://campus.kuaishou.cn/recruit/campus/e/": {
+   "adapter": "kuaishou_campus",
+   "fetchUrl": "https://campus.kuaishou.cn/recruit/campus/e/"
+  },
+  "https://career.huawei.com/cn/campus-recruitment-job-list": {
+   "adapter": "huawei",
+   "fetchUrl": "https://career.huawei.com/cn/campus-recruitment-job-list"
+  },
+  "https://careers.adobe.com/us/en/search-results": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.adobe.com/us/en/search-results"
+  },
+  "https://careers.aliyun.com/off-campus/position-list": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.aliyun.com/off-campus/position-list"
+  },
+  "https://careers.amd.com/careers-home/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.amd.com/careers-home/jobs"
+  },
+  "https://careers.brivo.com/en/opportunities": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.brivo.com/en/opportunities"
+  },
+  "https://careers.cisco.com/global/en/search-results": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.cisco.com/global/en/search-results"
+  },
+  "https://careers.docusign.com/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.docusign.com/jobs"
+  },
+  "https://careers.hpe.com/us/en/search-results": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.hpe.com/us/en/search-results"
+  },
+  "https://careers.oracle.com/en/sites/jobsearch/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.oracle.com/en/sites/jobsearch/jobs"
+  },
+  "https://careers.oracle.com/jobs/": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.oracle.com/jobs/"
+  },
+  "https://careers.qualcomm.com/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.qualcomm.com/careers"
+  },
+  "https://careers.salesforce.com/en/jobs/": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.salesforce.com/en/jobs/"
+  },
+  "https://careers.servicenow.com/jobs/": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.servicenow.com/jobs/"
+  },
+  "https://careers.smartrecruiters.com/AristaNetworks": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.smartrecruiters.com/AristaNetworks"
+  },
+  "https://careers.smartrecruiters.com/LLNL": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.smartrecruiters.com/LLNL"
+  },
+  "https://careers.smartrecruiters.com/LinkedIn3": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.smartrecruiters.com/LinkedIn3"
+  },
+  "https://careers.smartrecruiters.com/ServiceNow": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.smartrecruiters.com/ServiceNow"
+  },
+  "https://careers.snowflake.com/us/en/search-results": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.snowflake.com/us/en/search-results"
+  },
+  "https://careers.tencent.com/search.html": {
+   "adapter": "auto",
+   "fetchUrl": "https://careers.tencent.com/search.html"
+  },
+  "https://chitu-ai.jobs.feishu.cn/index/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://chitu-ai.jobs.feishu.cn/index/position/list"
+  },
+  "https://cognition.ai/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://cognition.ai/careers"
+  },
+  "https://contextual.ai/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://contextual.ai/careers"
+  },
+  "https://coreweave.com/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://coreweave.com/careers"
+  },
+  "https://cq6qe6bvfr6.jobs.feishu.cn/baichuanzhaopin/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://cq6qe6bvfr6.jobs.feishu.cn/baichuanzhaopin/position/list"
+  },
+  "https://deepmind.google/careers/": {
+   "adapter": "auto",
+   "fetchUrl": "https://deepmind.google/careers/"
+  },
+  "https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs"
+  },
+  "https://explore.jobs.netflix.net/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://explore.jobs.netflix.net/careers"
+  },
+  "https://fireworks.ai/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://fireworks.ai/careers"
+  },
+  "https://github.com/SimplifyJobs/New-Grad-Positions": {
+   "adapter": "github_jobs",
+   "fetchUrl": "https://raw.githubusercontent.com/SimplifyJobs/New-Grad-Positions/dev/.github/scripts/listings.json"
+  },
+  "https://github.com/SimplifyJobs/Summer2027-Internships": {
+   "adapter": "github_jobs",
+   "fetchUrl": "https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json"
+  },
+  "https://globalfoundries.eightfold.ai/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://globalfoundries.eightfold.ai/careers"
+  },
+  "https://hiring.cafe/": {
+   "adapter": "auto",
+   "fetchUrl": "https://hiring.cafe/"
+  },
+  "https://hr-jobs.sensetime.com/edu/position/list": {
+   "adapter": "auto",
+   "fetchUrl": "https://hr-jobs.sensetime.com/edu/position/list"
+  },
+  "https://hr.163.com/job-list.html": {
+   "adapter": "auto",
+   "fetchUrl": "https://hr.163.com/job-list.html"
+  },
+  "https://hr.pcl.ac.cn/SU62b979a5bef57c0f6fb046d7/pb/social.html": {
+   "adapter": "beisen_pb",
+   "fetchUrl": "https://hr.pcl.ac.cn/SU62b979a5bef57c0f6fb046d7/pb/social.html"
+  },
+  "https://hr.xiaomi.com/website/opportunities.html": {
+   "adapter": "auto",
+   "fetchUrl": "https://hr.xiaomi.com/website/opportunities.html"
+  },
+  "https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/UberCareers/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/UberCareers/jobs"
+  },
+  "https://iflytek.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://iflytek.zhiye.com/jobs"
+  },
+  "https://infinigence.jobs.feishu.cn/infinigence/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://infinigence.jobs.feishu.cn/infinigence/position/list"
+  },
+  "https://intel.wd1.myworkdayjobs.com/External": {
+   "adapter": "workday",
+   "fetchUrl": "https://intel.wd1.myworkdayjobs.com/External"
+  },
+  "https://job-boards.greenhouse.io/airbnb": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/airbnb/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/andurilindustries": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/andurilindustries/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/anthropic": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/anthropic/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/asteralabs": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/asteralabs/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/augmentcomputing": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/augmentcomputing/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/browserbaseinc": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/browserbaseinc/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/c3iot": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/c3iot/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/cloudflare": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/coreweave": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/coreweave/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/databricks": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/databricks/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/datadog": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/datadog/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/discord": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/discord/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/doordashusa": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/dropbox": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/dropbox/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/duolingo": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/duolingo/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/epicgames": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/epicgames/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/figma": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/figma/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/figureai": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/figureai/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/gitlab": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/gleanwork": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/gleanwork/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/heygen": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/heygen/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/imbue": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/imbue/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/janestreet": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/janestreet/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/lightmatter": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/lightmatter/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/nuro": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/nuro/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/reddit": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/roblox": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/roblox/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/sambanovasystems": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/sambanovasystems/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/scaleai": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/scaleai/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/sourcegraph91": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/sourcegraph91/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/stripe": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/tenstorrent": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/tenstorrent/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/togetherai": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/togetherai/jobs?content=true"
+  },
+  "https://job-boards.greenhouse.io/twitch": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/twitch/jobs?content=true"
+  },
+  "https://job.xiaohongshu.com/social/position": {
+   "adapter": "auto",
+   "fetchUrl": "https://job.xiaohongshu.com/social/position"
+  },
+  "https://jobs.a16z.com/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.a16z.com/jobs"
+  },
+  "https://jobs.accel.com/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.accel.com/jobs"
+  },
+  "https://jobs.akamai.com/en/sites/CX_1": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.akamai.com/en/sites/CX_1"
+  },
+  "https://jobs.apple.com/en-us/search": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.apple.com/en-us/search"
+  },
+  "https://jobs.ashbyhq.com/Perplexity": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/Perplexity"
+  },
+  "https://jobs.ashbyhq.com/abridge": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/abridge"
+  },
+  "https://jobs.ashbyhq.com/anyscale": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/anyscale"
+  },
+  "https://jobs.ashbyhq.com/baseten": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/baseten"
+  },
+  "https://jobs.ashbyhq.com/cartesia": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/cartesia"
+  },
+  "https://jobs.ashbyhq.com/crusoe": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/crusoe"
+  },
+  "https://jobs.ashbyhq.com/d-matrix": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/d-matrix"
+  },
+  "https://jobs.ashbyhq.com/decagon": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/decagon"
+  },
+  "https://jobs.ashbyhq.com/e2b": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/e2b"
+  },
+  "https://jobs.ashbyhq.com/essential-ai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/essential-ai"
+  },
+  "https://jobs.ashbyhq.com/essentialai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/essentialai"
+  },
+  "https://jobs.ashbyhq.com/etched": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/etched"
+  },
+  "https://jobs.ashbyhq.com/exa": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/exa"
+  },
+  "https://jobs.ashbyhq.com/factory": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/factory"
+  },
+  "https://jobs.ashbyhq.com/fal": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/fal"
+  },
+  "https://jobs.ashbyhq.com/fal-ai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/fal-ai"
+  },
+  "https://jobs.ashbyhq.com/figure": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/figure"
+  },
+  "https://jobs.ashbyhq.com/harvey": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/harvey"
+  },
+  "https://jobs.ashbyhq.com/hebbia": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/hebbia"
+  },
+  "https://jobs.ashbyhq.com/hebbia-ai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/hebbia-ai"
+  },
+  "https://jobs.ashbyhq.com/hippocratic-ai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/hippocratic-ai"
+  },
+  "https://jobs.ashbyhq.com/imbue": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/imbue"
+  },
+  "https://jobs.ashbyhq.com/lambda": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/lambda"
+  },
+  "https://jobs.ashbyhq.com/langchain": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/langchain"
+  },
+  "https://jobs.ashbyhq.com/lightmatter": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/lightmatter"
+  },
+  "https://jobs.ashbyhq.com/liquid-ai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/liquid-ai"
+  },
+  "https://jobs.ashbyhq.com/llamaindex": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/llamaindex"
+  },
+  "https://jobs.ashbyhq.com/luma-ai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/luma-ai"
+  },
+  "https://jobs.ashbyhq.com/lumaai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/lumaai"
+  },
+  "https://jobs.ashbyhq.com/luminal": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/luminal"
+  },
+  "https://jobs.ashbyhq.com/magic": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/magic"
+  },
+  "https://jobs.ashbyhq.com/modal": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/modal"
+  },
+  "https://jobs.ashbyhq.com/modular": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/modular"
+  },
+  "https://jobs.ashbyhq.com/nexthop-ai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/nexthop-ai"
+  },
+  "https://jobs.ashbyhq.com/notion": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/notion"
+  },
+  "https://jobs.ashbyhq.com/pinecone": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/pinecone"
+  },
+  "https://jobs.ashbyhq.com/poolside": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/poolside"
+  },
+  "https://jobs.ashbyhq.com/primeintellect": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/primeintellect"
+  },
+  "https://jobs.ashbyhq.com/runpod": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/runpod"
+  },
+  "https://jobs.ashbyhq.com/runway": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/runway"
+  },
+  "https://jobs.ashbyhq.com/sambanova": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/sambanova"
+  },
+  "https://jobs.ashbyhq.com/suno": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/suno"
+  },
+  "https://jobs.ashbyhq.com/tensorwave": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/tensorwave"
+  },
+  "https://jobs.ashbyhq.com/thinkingmachines": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/thinkingmachines"
+  },
+  "https://jobs.ashbyhq.com/vastai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/vastai"
+  },
+  "https://jobs.ashbyhq.com/vastdata": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/vastdata"
+  },
+  "https://jobs.ashbyhq.com/voltage-park": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/voltage-park"
+  },
+  "https://jobs.ashbyhq.com/voltagepark.com": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/voltagepark.com"
+  },
+  "https://jobs.ashbyhq.com/warp": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/warp"
+  },
+  "https://jobs.ashbyhq.com/writer": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/writer"
+  },
+  "https://jobs.ashbyhq.com/zyphra": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/zyphra"
+  },
+  "https://jobs.bytedance.com/campus/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://jobs.bytedance.com/campus/position/list"
+  },
+  "https://jobs.bytedance.com/campus/position/list?keywords=Seed": {
+   "adapter": "feishu",
+   "fetchUrl": "https://jobs.bytedance.com/campus/position/list?keywords=Seed"
+  },
+  "https://jobs.gem.com/groq": {
+   "adapter": "gem",
+   "fetchUrl": "https://jobs.gem.com/groq"
+  },
+  "https://jobs.generalcatalyst.com/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.generalcatalyst.com/jobs"
+  },
+  "https://jobs.intel.com/en": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.intel.com/en"
+  },
+  "https://jobs.lbl.gov/": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.lbl.gov/"
+  },
+  "https://jobs.lenovo.com/en_US/careers/SearchJobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.lenovo.com/en_US/careers/SearchJobs"
+  },
+  "https://jobs.lever.co/cornelisnetworks": {
+   "adapter": "lever",
+   "fetchUrl": "https://api.lever.co/v0/postings/cornelisnetworks?mode=json"
+  },
+  "https://jobs.lever.co/palantir": {
+   "adapter": "lever",
+   "fetchUrl": "https://api.lever.co/v0/postings/palantir?mode=json"
+  },
+  "https://jobs.mihoyo.com/#/campus/position": {
+   "adapter": "mihoyo",
+   "fetchUrl": "https://jobs.mihoyo.com/#/campus/position"
+  },
+  "https://jobs.mihoyo.com/#/position": {
+   "adapter": "mihoyo",
+   "fetchUrl": "https://jobs.mihoyo.com/#/position"
+  },
+  "https://jobs.ornl.gov/": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.ornl.gov/"
+  },
+  "https://jobs.sequoiacap.com/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://jobs.sequoiacap.com/jobs"
+  },
+  "https://join.dify.ai/roles.html": {
+   "adapter": "auto",
+   "fetchUrl": "https://join.dify.ai/roles.html"
+  },
+  "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/requisitions": {
+   "adapter": "auto",
+   "fetchUrl": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/requisitions"
+  },
+  "https://kunlunxin1.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://kunlunxin1.zhiye.com/jobs"
+  },
+  "https://lanl.jobs/": {
+   "adapter": "auto",
+   "fetchUrl": "https://lanl.jobs/"
+  },
+  "https://lifeattiktok.com/search": {
+   "adapter": "tiktok",
+   "fetchUrl": "https://lifeattiktok.com/search"
+  },
+  "https://modelbest.jobs.feishu.cn/campus/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://modelbest.jobs.feishu.cn/campus/position/list"
+  },
+  "https://modernatx.wd1.myworkdayjobs.com/M_tx": {
+   "adapter": "workday",
+   "fetchUrl": "https://modernatx.wd1.myworkdayjobs.com/M_tx"
+  },
+  "https://morganstanley.eightfold.ai/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://morganstanley.eightfold.ai/careers"
+  },
+  "https://mthreads.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://mthreads.zhiye.com/jobs"
+  },
+  "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite": {
+   "adapter": "workday",
+   "fetchUrl": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite"
+  },
+  "https://openai.com/careers/search/": {
+   "adapter": "auto",
+   "fetchUrl": "https://openai.com/careers/search/"
+  },
+  "https://paratera.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://paratera.zhiye.com/jobs"
+  },
+  "https://pg.wd5.myworkdayjobs.com/1000": {
+   "adapter": "workday",
+   "fetchUrl": "https://pg.wd5.myworkdayjobs.com/1000"
+  },
+  "https://pixverse.ai/en/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://pixverse.ai/en/careers"
+  },
+  "https://recruitment.metax-tech.com/campus-recruitment/metax-tech/58131": {
+   "adapter": "moka",
+   "fetchUrl": "https://recruitment.metax-tech.com/campus-recruitment/metax-tech/58131"
+  },
+  "https://redhat.wd5.myworkdayjobs.com/jobs": {
+   "adapter": "workday",
+   "fetchUrl": "https://redhat.wd5.myworkdayjobs.com/jobs"
+  },
+  "https://reflection.ai/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://reflection.ai/careers"
+  },
+  "https://replit.com/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://replit.com/careers"
+  },
+  "https://scale.com/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://scale.com/careers"
+  },
+  "https://shengshu.jobs.feishu.cn/index/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://shengshu.jobs.feishu.cn/index/position/list"
+  },
+  "https://sierra.ai/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://sierra.ai/careers"
+  },
+  "https://siliconflow.cn/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://siliconflow.cn/careers"
+  },
+  "https://sugon.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://sugon.zhiye.com/jobs"
+  },
+  "https://talent.antgroup.com/off-campus": {
+   "adapter": "auto",
+   "fetchUrl": "https://talent.antgroup.com/off-campus"
+  },
+  "https://talent.baidu.com/jobs/list": {
+   "adapter": "auto",
+   "fetchUrl": "https://talent.baidu.com/jobs/list"
+  },
+  "https://talents.zhejianglab.com/SU6456170be84cd420e37a68c4/pb/school.html": {
+   "adapter": "beisen_pb",
+   "fetchUrl": "https://talents.zhejianglab.com/SU6456170be84cd420e37a68c4/pb/school.html"
+  },
+  "https://vercel.com/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://vercel.com/careers"
+  },
+  "https://visa.wd5.myworkdayjobs.com/Visa": {
+   "adapter": "workday",
+   "fetchUrl": "https://visa.wd5.myworkdayjobs.com/Visa"
+  },
+  "https://vrfi1sk8a0.jobs.feishu.cn/379481/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://vrfi1sk8a0.jobs.feishu.cn/379481/position/list"
+  },
+  "https://walmart.wd504.myworkdayjobs.com/WalmartExternal": {
+   "adapter": "workday",
+   "fetchUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal"
+  },
+  "https://wellfound.com/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://wellfound.com/jobs"
+  },
+  "https://www.ai-indeed.com/apply": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.ai-indeed.com/apply"
+  },
+  "https://www.amazon.jobs/en/search": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.amazon.jobs/en/search"
+  },
+  "https://www.anl.gov/hr/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.anl.gov/hr/careers"
+  },
+  "https://www.arista.com/en/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.arista.com/en/careers"
+  },
+  "https://www.ashbyhq.com/": {
+   "adapter": "ashby",
+   "fetchUrl": "https://www.ashbyhq.com/"
+  },
+  "https://www.cerebras.ai/open-positions": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.cerebras.ai/open-positions"
+  },
+  "https://www.cloudflare.com/careers/jobs/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.cloudflare.com/careers/jobs/"
+  },
+  "https://www.cursor.com/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.cursor.com/careers"
+  },
+  "https://www.databricks.com/company/careers/open-positions": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.databricks.com/company/careers/open-positions"
+  },
+  "https://www.google.com/about/careers/applications/jobs/results/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.google.com/about/careers/applications/jobs/results/"
+  },
+  "https://www.google.com/about/careers/applications/jobs/results/?company=DeepMind": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.google.com/about/careers/applications/jobs/results/?company=DeepMind"
+  },
+  "https://www.google.com/about/careers/applications/jobs/results/?company=Google": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.google.com/about/careers/applications/jobs/results/?company=Google"
+  },
+  "https://www.greenhouse.com/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.greenhouse.com/"
+  },
+  "https://www.ibm.com/careers/search": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.ibm.com/careers/search"
+  },
+  "https://www.lever.co/": {
+   "adapter": "lever",
+   "fetchUrl": "https://www.lever.co/"
+  },
+  "https://www.llnl.gov/join-our-team/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.llnl.gov/join-our-team/careers"
+  },
+  "https://www.luchentech.com/join": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.luchentech.com/join"
+  },
+  "https://www.metacareers.com/jobsearch/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.metacareers.com/jobsearch/"
+  },
+  "https://www.perplexity.ai/hub/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.perplexity.ai/hub/careers"
+  },
+  "https://www.physicalintelligence.company/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.physicalintelligence.company/careers"
+  },
+  "https://www.sandia.gov/careers/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.sandia.gov/careers/"
+  },
+  "https://www.shlab.org.cn/joinus/campus": {
+   "adapter": "shlab",
+   "fetchUrl": "https://www.shlab.org.cn/joinus/campus"
+  },
+  "https://www.tesla.com/careers/search/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.tesla.com/careers/search/"
+  },
+  "https://www.vastdata.com/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.vastdata.com/careers"
+  },
+  "https://www.vcbacked.co/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.vcbacked.co/jobs"
+  },
+  "https://www.welcometothejungle.com/en/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.welcometothejungle.com/en/jobs"
+  },
+  "https://www.workable.com/": {
+   "adapter": "workable",
+   "fetchUrl": "https://www.workable.com/"
+  },
+  "https://www.workatastartup.com/jobs": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.workatastartup.com/jobs"
+  },
+  "https://www.workday.com/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.workday.com/"
+  },
+  "https://www.xcoresigma.com/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.xcoresigma.com/"
+  },
+  "https://www.zhipin.com/campus/pc/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.zhipin.com/campus/pc/"
+  },
+  "https://www.zhipin.com/web/geek/job?query=开发": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.zhipin.com/web/geek/job?query=%E5%BC%80%E5%8F%91"
+  },
+  "https://x.ai/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://x.ai/careers"
+  },
+  "https://zhaopin.jd.com/web/job/job_info_list/3": {
+   "adapter": "auto",
+   "fetchUrl": "https://zhaopin.jd.com/web/job/job_info_list/3"
+  },
+  "https://zhaopin.meituan.com/web/position": {
+   "adapter": "auto",
+   "fetchUrl": "https://zhaopin.meituan.com/web/position"
+  },
+  "https://zoom.wd5.myworkdayjobs.com/zoom": {
+   "adapter": "workday",
+   "fetchUrl": "https://zoom.wd5.myworkdayjobs.com/zoom"
+  }
+ },
+ "explicit": {
+  "amazon https://www.amazon.jobs/en/search": {
+   "adapter": "amazon",
+   "fetchUrl": "https://www.amazon.jobs/en/search"
+  },
+  "google https://www.google.com/about/careers/applications/jobs/results/?company=Google": {
+   "adapter": "google",
+   "fetchUrl": "https://www.google.com/about/careers/applications/jobs/results/?company=Google"
+  },
+  "google https://www.google.com/about/careers/applications/jobs/results/?company=DeepMind": {
+   "adapter": "google",
+   "fetchUrl": "https://www.google.com/about/careers/applications/jobs/results/?company=DeepMind"
+  },
+  "eightfold https://apply.careers.microsoft.com/careers": {
+   "adapter": "eightfold",
+   "fetchUrl": "https://apply.careers.microsoft.com/careers"
+  },
+  "eightfold https://careers.qualcomm.com/careers": {
+   "adapter": "eightfold",
+   "fetchUrl": "https://careers.qualcomm.com/careers"
+  },
+  "jibe https://careers.amd.com/careers-home/jobs": {
+   "adapter": "jibe",
+   "fetchUrl": "https://careers.amd.com/careers-home/jobs"
+  },
+  "tencent https://careers.tencent.com/search.html": {
+   "adapter": "tencent",
+   "fetchUrl": "https://careers.tencent.com/search.html"
+  },
+  "oracle https://careers.oracle.com/en/sites/jobsearch/jobs": {
+   "adapter": "oracle",
+   "fetchUrl": "https://careers.oracle.com/en/sites/jobsearch/jobs"
+  },
+  "smartrecruiters https://careers.smartrecruiters.com/AristaNetworks": {
+   "adapter": "smartrecruiters",
+   "fetchUrl": "https://careers.smartrecruiters.com/AristaNetworks"
+  },
+  "smartrecruiters https://careers.smartrecruiters.com/ServiceNow": {
+   "adapter": "smartrecruiters",
+   "fetchUrl": "https://careers.smartrecruiters.com/ServiceNow"
+  },
+  "smartrecruiters https://careers.smartrecruiters.com/LLNL": {
+   "adapter": "smartrecruiters",
+   "fetchUrl": "https://careers.smartrecruiters.com/LLNL"
+  },
+  "greenhouse https://job-boards.greenhouse.io/databricks": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/databricks/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/cloudflare": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/scaleai": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/scaleai/jobs?content=true"
+  },
+  "ashby https://jobs.ashbyhq.com/Perplexity": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/Perplexity"
+  },
+  "ashby https://jobs.ashbyhq.com/essentialai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/essentialai"
+  },
+  "ashby https://jobs.ashbyhq.com/hebbia-ai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/hebbia-ai"
+  },
+  "greenhouse https://job-boards.greenhouse.io/imbue": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/imbue/jobs?content=true"
+  },
+  "ashby https://jobs.ashbyhq.com/lumaai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/lumaai"
+  },
+  "ashby https://jobs.ashbyhq.com/voltagepark.com": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/voltagepark.com"
+  },
+  "greenhouse https://job-boards.greenhouse.io/figureai": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/figureai/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/coreweave": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/coreweave/jobs?content=true"
+  },
+  "workday https://intel.wd1.myworkdayjobs.com/External": {
+   "adapter": "workday",
+   "fetchUrl": "https://intel.wd1.myworkdayjobs.com/External"
+  },
+  "apple https://jobs.apple.com/en-us/search": {
+   "adapter": "apple",
+   "fetchUrl": "https://jobs.apple.com/en-us/search"
+  },
+  "paycor https://ayarlabs.com/careers/": {
+   "adapter": "paycor",
+   "fetchUrl": "https://ayarlabs.com/careers/"
+  },
+  "comeet https://www.vastdata.com/careers": {
+   "adapter": "comeet",
+   "fetchUrl": "https://www.vastdata.com/careers"
+  },
+  "ashby https://jobs.ashbyhq.com/fal-ai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/fal-ai"
+  },
+  "greenhouse https://job-boards.greenhouse.io/sambanovasystems": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/sambanovasystems/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/lightmatter": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/lightmatter/jobs?content=true"
+  },
+  "salesforce https://careers.salesforce.com/en/jobs/": {
+   "adapter": "salesforce",
+   "fetchUrl": "https://careers.salesforce.com/en/jobs/"
+  },
+  "oracle https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs": {
+   "adapter": "oracle",
+   "fetchUrl": "https://enterpriseplatform.dell.com/hcmUI/CandidateExperience/en/sites/careers/jobs"
+  },
+  "gem https://jobs.gem.com/groq": {
+   "adapter": "gem",
+   "fetchUrl": "https://jobs.gem.com/groq"
+  },
+  "feishu https://jobs.bytedance.com/campus/position/list?keywords=Seed": {
+   "adapter": "feishu",
+   "fetchUrl": "https://jobs.bytedance.com/campus/position/list?keywords=Seed"
+  },
+  "feishu https://jobs.bytedance.com/campus/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://jobs.bytedance.com/campus/position/list"
+  },
+  "feishu https://vrfi1sk8a0.jobs.feishu.cn/379481/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://vrfi1sk8a0.jobs.feishu.cn/379481/position/list"
+  },
+  "feishu https://modelbest.jobs.feishu.cn/campus/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://modelbest.jobs.feishu.cn/campus/position/list"
+  },
+  "feishu https://cq6qe6bvfr6.jobs.feishu.cn/baichuanzhaopin/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://cq6qe6bvfr6.jobs.feishu.cn/baichuanzhaopin/position/list"
+  },
+  "feishu https://hr-jobs.sensetime.com/edu/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://hr-jobs.sensetime.com/edu/position/list"
+  },
+  "beisen https://iflytek.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://iflytek.zhiye.com/jobs"
+  },
+  "beisen https://sugon.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://sugon.zhiye.com/jobs"
+  },
+  "xiaomi https://hr.xiaomi.com/website/opportunities.html": {
+   "adapter": "xiaomi",
+   "fetchUrl": "https://hr.xiaomi.com/website/opportunities.html"
+  },
+  "kuaishou_campus https://campus.kuaishou.cn/recruit/campus/e/": {
+   "adapter": "kuaishou_campus",
+   "fetchUrl": "https://campus.kuaishou.cn/recruit/campus/e/"
+  },
+  "meituan https://zhaopin.meituan.com/web/position": {
+   "adapter": "meituan",
+   "fetchUrl": "https://zhaopin.meituan.com/web/position"
+  },
+  "dify https://join.dify.ai/roles.html": {
+   "adapter": "dify",
+   "fetchUrl": "https://join.dify.ai/roles.html"
+  },
+  "alibaba https://campus-talent.alibaba.com/campus/position": {
+   "adapter": "alibaba",
+   "fetchUrl": "https://campus-talent.alibaba.com/campus/position"
+  },
+  "alibaba https://careers.aliyun.com/off-campus/position-list": {
+   "adapter": "alibaba",
+   "fetchUrl": "https://careers.aliyun.com/off-campus/position-list"
+  },
+  "netease https://hr.163.com/job-list.html": {
+   "adapter": "netease",
+   "fetchUrl": "https://hr.163.com/job-list.html"
+  },
+  "xiaohongshu https://job.xiaohongshu.com/social/position": {
+   "adapter": "xiaohongshu",
+   "fetchUrl": "https://job.xiaohongshu.com/social/position"
+  },
+  "mihoyo https://jobs.mihoyo.com/#/campus/position": {
+   "adapter": "mihoyo",
+   "fetchUrl": "https://jobs.mihoyo.com/#/campus/position"
+  },
+  "mihoyo https://jobs.mihoyo.com/#/position": {
+   "adapter": "mihoyo",
+   "fetchUrl": "https://jobs.mihoyo.com/#/position"
+  },
+  "jdcom https://zhaopin.jd.com/web/job/job_info_list/3": {
+   "adapter": "jdcom",
+   "fetchUrl": "https://zhaopin.jd.com/web/job/job_info_list/3"
+  },
+  "tiktok https://lifeattiktok.com/search": {
+   "adapter": "tiktok",
+   "fetchUrl": "https://lifeattiktok.com/search"
+  },
+  "meta https://www.metacareers.com/jobsearch/": {
+   "adapter": "meta",
+   "fetchUrl": "https://www.metacareers.com/jobsearch/"
+  },
+  "moka https://app.mokahr.com/campus-recruitment/step/94905": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/step/94905"
+  },
+  "baidu https://talent.baidu.com/jobs/list": {
+   "adapter": "baidu",
+   "fetchUrl": "https://talent.baidu.com/jobs/list"
+  },
+  "antgroup https://talent.antgroup.com/off-campus": {
+   "adapter": "antgroup",
+   "fetchUrl": "https://talent.antgroup.com/off-campus"
+  },
+  "moka https://app.mokahr.com/campus-recruitment/cambricon/44201": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/cambricon/44201"
+  },
+  "beisen https://360campus.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://360campus.zhiye.com/jobs"
+  },
+  "beisen https://mthreads.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://mthreads.zhiye.com/jobs"
+  },
+  "beisen https://kunlunxin1.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://kunlunxin1.zhiye.com/jobs"
+  },
+  "beisen https://paratera.zhiye.com/jobs": {
+   "adapter": "beisen",
+   "fetchUrl": "https://paratera.zhiye.com/jobs"
+  },
+  "moka https://app.mokahr.com/campus-recruitment/hygon/169939": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/hygon/169939"
+  },
+  "moka https://app.mokahr.com/campus-recruitment/biren/44727": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/biren/44727"
+  },
+  "moka https://app.mokahr.com/campus-recruitment/iluvatar/44785": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/iluvatar/44785"
+  },
+  "moka https://app.mokahr.com/campus-recruitment/baai/42174": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/baai/42174"
+  },
+  "moka https://recruitment.metax-tech.com/campus-recruitment/metax-tech/58131": {
+   "adapter": "moka",
+   "fetchUrl": "https://recruitment.metax-tech.com/campus-recruitment/metax-tech/58131"
+  },
+  "moka https://app.mokahr.com/campus-recruitment/4paradigm/58145": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/4paradigm/58145"
+  },
+  "moka https://app.mokahr.com/campus-recruitment/enflame/168420": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/campus-recruitment/enflame/168420"
+  },
+  "moka https://app.mokahr.com/social-recruitment/high-flyer/140576": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/social-recruitment/high-flyer/140576"
+  },
+  "moka https://app.mokahr.com/apply/moonshot/148506": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/apply/moonshot/148506"
+  },
+  "moka https://app.mokahr.com/social-recruitment/zphz/148983": {
+   "adapter": "moka",
+   "fetchUrl": "https://app.mokahr.com/social-recruitment/zphz/148983"
+  },
+  "feishu https://01ai.jobs.feishu.cn/index/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://01ai.jobs.feishu.cn/index/position/list"
+  },
+  "feishu https://infinigence.jobs.feishu.cn/infinigence/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://infinigence.jobs.feishu.cn/infinigence/position/list"
+  },
+  "feishu https://agirobot.jobs.feishu.cn/socialrecruitment/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://agirobot.jobs.feishu.cn/socialrecruitment/position/list"
+  },
+  "feishu https://shengshu.jobs.feishu.cn/index/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://shengshu.jobs.feishu.cn/index/position/list"
+  },
+  "feishu https://chitu-ai.jobs.feishu.cn/index/position/list": {
+   "adapter": "feishu",
+   "fetchUrl": "https://chitu-ai.jobs.feishu.cn/index/position/list"
+  },
+  "shlab https://www.shlab.org.cn/joinus/campus": {
+   "adapter": "shlab",
+   "fetchUrl": "https://www.shlab.org.cn/joinus/campus"
+  },
+  "beisen_pb https://hr.pcl.ac.cn/SU62b979a5bef57c0f6fb046d7/pb/social.html": {
+   "adapter": "beisen_pb",
+   "fetchUrl": "https://hr.pcl.ac.cn/SU62b979a5bef57c0f6fb046d7/pb/social.html"
+  },
+  "beisen_pb https://talents.zhejianglab.com/SU6456170be84cd420e37a68c4/pb/school.html": {
+   "adapter": "beisen_pb",
+   "fetchUrl": "https://talents.zhejianglab.com/SU6456170be84cd420e37a68c4/pb/school.html"
+  },
+  "huawei https://career.huawei.com/cn/campus-recruitment-job-list": {
+   "adapter": "huawei",
+   "fetchUrl": "https://career.huawei.com/cn/campus-recruitment-job-list"
+  },
+  "luchentech https://www.luchentech.com/join": {
+   "adapter": "luchentech",
+   "fetchUrl": "https://www.luchentech.com/join"
+  },
+  "auto https://siliconflow.cn/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://siliconflow.cn/careers"
+  },
+  "auto https://pixverse.ai/en/careers": {
+   "adapter": "auto",
+   "fetchUrl": "https://pixverse.ai/en/careers"
+  },
+  "auto https://approaching-ai.com/": {
+   "adapter": "auto",
+   "fetchUrl": "https://approaching-ai.com/"
+  },
+  "auto https://www.xcoresigma.com/": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.xcoresigma.com/"
+  },
+  "auto https://www.ai-indeed.com/apply": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.ai-indeed.com/apply"
+  },
+  "eightfold_legacy https://explore.jobs.netflix.net/careers": {
+   "adapter": "eightfold_legacy",
+   "fetchUrl": "https://explore.jobs.netflix.net/careers"
+  },
+  "greenhouse https://job-boards.greenhouse.io/airbnb": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/airbnb/jobs?content=true"
+  },
+  "smartrecruiters https://careers.smartrecruiters.com/LinkedIn3": {
+   "adapter": "smartrecruiters",
+   "fetchUrl": "https://careers.smartrecruiters.com/LinkedIn3"
+  },
+  "workday https://zoom.wd5.myworkdayjobs.com/zoom": {
+   "adapter": "workday",
+   "fetchUrl": "https://zoom.wd5.myworkdayjobs.com/zoom"
+  },
+  "greenhouse https://job-boards.greenhouse.io/roblox": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/roblox/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/epicgames": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/epicgames/jobs?content=true"
+  },
+  "lever https://jobs.lever.co/palantir": {
+   "adapter": "lever",
+   "fetchUrl": "https://api.lever.co/v0/postings/palantir?mode=json"
+  },
+  "greenhouse https://job-boards.greenhouse.io/c3iot": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/c3iot/jobs?content=true"
+  },
+  "workday https://pg.wd5.myworkdayjobs.com/1000": {
+   "adapter": "workday",
+   "fetchUrl": "https://pg.wd5.myworkdayjobs.com/1000"
+  },
+  "workday https://walmart.wd504.myworkdayjobs.com/WalmartExternal": {
+   "adapter": "workday",
+   "fetchUrl": "https://walmart.wd504.myworkdayjobs.com/WalmartExternal"
+  },
+  "workday https://modernatx.wd1.myworkdayjobs.com/M_tx": {
+   "adapter": "workday",
+   "fetchUrl": "https://modernatx.wd1.myworkdayjobs.com/M_tx"
+  },
+  "ashby https://jobs.ashbyhq.com/vastai": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/vastai"
+  },
+  "greenhouse https://job-boards.greenhouse.io/doordashusa": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs?content=true"
+  },
+  "oracle https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/UberCareers/jobs": {
+   "adapter": "oracle",
+   "fetchUrl": "https://iaziqy.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/UberCareers/jobs"
+  },
+  "workday https://visa.wd5.myworkdayjobs.com/Visa": {
+   "adapter": "workday",
+   "fetchUrl": "https://visa.wd5.myworkdayjobs.com/Visa"
+  },
+  "pinpoint https://careers.brivo.com/en/opportunities": {
+   "adapter": "pinpoint",
+   "fetchUrl": "https://careers.brivo.com/en/opportunities"
+  },
+  "jibe https://careers.docusign.com/jobs": {
+   "adapter": "jibe",
+   "fetchUrl": "https://careers.docusign.com/jobs"
+  },
+  "avature https://jobs.lenovo.com/en_US/careers/SearchJobs": {
+   "adapter": "avature",
+   "fetchUrl": "https://jobs.lenovo.com/en_US/careers/SearchJobs"
+  },
+  "eightfold https://globalfoundries.eightfold.ai/careers": {
+   "adapter": "eightfold",
+   "fetchUrl": "https://globalfoundries.eightfold.ai/careers"
+  },
+  "greenhouse https://job-boards.greenhouse.io/andurilindustries": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/andurilindustries/jobs?content=true"
+  },
+  "workable https://apply.workable.com/cloudlinux-1/": {
+   "adapter": "workable",
+   "fetchUrl": "https://apply.workable.com/cloudlinux-1/"
+  },
+  "oracle https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/requisitions": {
+   "adapter": "oracle",
+   "fetchUrl": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/requisitions"
+  },
+  "eightfold https://morganstanley.eightfold.ai/careers": {
+   "adapter": "eightfold",
+   "fetchUrl": "https://morganstanley.eightfold.ai/careers"
+  },
+  "phenom https://careers.cisco.com/global/en/search-results": {
+   "adapter": "phenom",
+   "fetchUrl": "https://careers.cisco.com/global/en/search-results"
+  },
+  "oracle https://jobs.akamai.com/en/sites/CX_1": {
+   "adapter": "oracle",
+   "fetchUrl": "https://jobs.akamai.com/en/sites/CX_1"
+  },
+  "greenhouse https://job-boards.greenhouse.io/nuro": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/nuro/jobs?content=true"
+  },
+  "boss_campus https://www.zhipin.com/campus/pc/": {
+   "adapter": "boss_campus",
+   "fetchUrl": "https://www.zhipin.com/campus/pc/"
+  },
+  "auto https://www.zhipin.com/web/geek/job?query=开发": {
+   "adapter": "auto",
+   "fetchUrl": "https://www.zhipin.com/web/geek/job?query=%E5%BC%80%E5%8F%91"
+  },
+  "greenhouse https://job-boards.greenhouse.io/twitch": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/twitch/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/stripe": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/stripe/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/figma": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/figma/jobs?content=true"
+  },
+  "ashby https://jobs.ashbyhq.com/notion": {
+   "adapter": "ashby",
+   "fetchUrl": "https://api.ashbyhq.com/posting-api/job-board/notion"
+  },
+  "greenhouse https://job-boards.greenhouse.io/discord": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/discord/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/reddit": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/reddit/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/datadog": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/datadog/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/dropbox": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/dropbox/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/gitlab": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/duolingo": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/duolingo/jobs?content=true"
+  },
+  "greenhouse https://job-boards.greenhouse.io/janestreet": {
+   "adapter": "greenhouse",
+   "fetchUrl": "https://boards-api.greenhouse.io/v1/boards/janestreet/jobs?content=true"
+  }
+ }
+}

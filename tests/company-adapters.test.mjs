@@ -2,11 +2,16 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
-const {parseGoogle,parseApple,amazon,eightfold,tencent,comeet}=loadLocalTypeScript('lib/company-crawlers.ts');
-const {crawlSource}=loadLocalTypeScript('lib/crawler.ts');
-const {createSyncControl,withSyncSignal,syncDelay}=loadLocalTypeScript('lib/sync-control.ts');
-const {fetchJson}=loadLocalTypeScript('lib/crawler-http.ts');
+import { parseGoogle } from '../src/modules/crawling/adapters/company/google.ts';
+import { parseApple } from '../src/modules/crawling/adapters/company/apple.ts';
+import { amazon } from '../src/modules/crawling/adapters/company/amazon.ts';
+import { eightfold } from '../src/modules/crawling/adapters/ats/eightfold.ts';
+import { tencent } from '../src/modules/crawling/adapters/company/tencent.ts';
+import { comeet } from '../src/modules/crawling/adapters/ats/comeet.ts';
+import { crawlSource } from '../src/modules/crawling/crawl-source.ts';
+import { createSyncControl, withSyncSignal, syncDelay } from '../src/shared/lib/cancellation.ts';
+import { fetchJson } from '../src/modules/crawling/engine/http.ts';
+
 const json=body=>Response.json(body);
 const source={id:1,name:'Test company',url:'https://example.test/careers',adapter:'auto'};
 
@@ -46,8 +51,8 @@ test('Cancelled contexts never start new HTTP requests',async t=>{
 });
 
 function syncRoute(runSync){
- const code=ts.transpileModule(fs.readFileSync('app/api/sync/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const exports={};new Function('require','exports',code)(id=>id==='cloudflare:workers'?{waitUntil:()=>{}}:{runSync},exports);return exports.POST;
+ const code=ts.transpileModule(fs.readFileSync('src/app/api/sync/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const exports={};new Function('require','exports',code)(id=>id.endsWith('cloudflare/wait-until')?{waitUntil:()=>{}}:{runSync},exports);return exports.POST;
 }
 
 test('Sync sends an immediate uncompressed heartbeat and preserves JSON compatibility',async()=>{

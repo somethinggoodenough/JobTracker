@@ -5,8 +5,8 @@ export function localD1(t) {
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
   sqlite.exec('PRAGMA foreign_keys=ON');
-  for (const name of readdirSync('drizzle').filter(name => name.endsWith('.sql')).sort()) {
-    sqlite.exec(readFileSync('drizzle/' + name, 'utf8'));
+  for (const name of readdirSync('db/migrations').filter(name => name.endsWith('.sql')).sort()) {
+    sqlite.exec(readFileSync('db/migrations/'+ name, 'utf8'));
   }
   const db = {
     prepare(sql) {

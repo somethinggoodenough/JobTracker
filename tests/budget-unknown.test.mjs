@@ -2,18 +2,18 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
-const {dailyModelBudget,reserveModelRequest,DailyModelLimit}=loadLocalTypeScript('lib/ai-budget.ts');
-const {parseDailyLimit,saveAiSettings,aiSettings}=loadLocalTypeScript('lib/ai-settings.ts');
-const {dayWindow,withCrawlWindow}=loadLocalTypeScript('lib/crawl-window.ts');
-const {createPostingSelection,selectPostingRows}=loadLocalTypeScript('lib/crawl-policy.ts');
-const {createJobClassifier,AwaitingClassification}=loadLocalTypeScript('lib/job-classifier.ts');
-const {localShortlist}=loadLocalTypeScript('lib/local-shortlist.ts');
-const {upsertJob}=loadLocalTypeScript('lib/job-storage.ts');
-const {claimCandidate,reviewCurrentCandidate}=loadLocalTypeScript('lib/job-candidates.ts');
+import { dailyModelBudget, reserveModelRequest, DailyModelLimit } from '../src/modules/screening/budget/daily-budget.ts';
+import { parseDailyLimit, saveAiSettings, aiSettings } from '../src/modules/screening/budget/ai-settings.ts';
+import { dayWindow, withCrawlWindow } from '../src/modules/crawling/engine/window.ts';
+import { createPostingSelection, selectPostingRows } from '../src/modules/crawling/engine/policy.ts';
+import { createJobClassifier, AwaitingClassification } from '../src/modules/screening/server/classifier.ts';
+import { localShortlist } from '../src/modules/screening/rules/shortlist.ts';
+import { upsertJob } from '../src/modules/sync/server/ingest.ts';
+import { claimCandidate, reviewCurrentCandidate } from '../src/modules/screening/server/candidate-queue.ts';
+
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
- for(const name of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('drizzle/'+name,'utf8'));
+ for(const name of fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('db/migrations/'+name,'utf8'));
  const db={prepare(sql){let values=[];return{bind(...input){values=input;return this;},async first(){return sqlite.prepare(sql).get(...values)||null;},async all(){return{results:sqlite.prepare(sql).all(...values)};},async run(){const r=sqlite.prepare(sql).run(...values);return{meta:{changes:Number(r.changes),last_row_id:Number(r.lastInsertRowid)}};}};},async batch(statements){sqlite.exec('BEGIN');try{const r=[];for(const stmt of statements)r.push(await stmt.run());sqlite.exec('COMMIT');return r;}catch(e){sqlite.exec('ROLLBACK');throw e;}}};
  return{db,sqlite};
 }

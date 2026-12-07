@@ -2,20 +2,21 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
-import {loadLocalTypeScript} from '../scripts/load-local-typescript.mjs';
-const {DEFAULT_SCREENING,AI_RESPONSE_CONTRACT}=loadLocalTypeScript('lib/screening-defaults.ts');
-const {parseScreeningInput,screeningSettings,saveScreeningSettings,ScreeningConflictError}=loadLocalTypeScript('lib/screening-settings.ts');
-const {withScreeningRules,currentScreeningRules}=loadLocalTypeScript('lib/screening-context.ts');
-const {localShortlist}=loadLocalTypeScript('lib/local-shortlist.ts');
-const {ruleRejection,classificationKey,createJobClassifier,parseDecision}=loadLocalTypeScript('lib/job-classifier.ts');
-const {bossCampus}=loadLocalTypeScript('lib/expanded-crawlers.ts');
+import { DEFAULT_SCREENING, AI_RESPONSE_CONTRACT } from '../src/modules/screening/domain/defaults.ts';
+import { parseScreeningInput, screeningSettings, saveScreeningSettings, ScreeningConflictError } from '../src/modules/screening/server/settings.ts';
+import { withScreeningRules, currentScreeningRules } from '../src/modules/screening/rules/context.ts';
+import { localShortlist } from '../src/modules/screening/rules/shortlist.ts';
+import { ruleRejection, classificationKey, createJobClassifier, parseDecision } from '../src/modules/screening/server/classifier.ts';
+import { bossCampus } from '../src/modules/crawling/adapters/company/boss-campus.ts';
+import { DEFAULT_CRAWL_FILTERS, currentCrawlFilters } from '../src/modules/crawling/engine/filters.ts';
+
 const fresh=()=>structuredClone(DEFAULT_SCREENING);
 const input=()=>({...fresh(),version:1});
 const job={externalId:'1',company:'Fixture',title:'Backend Engineer New Grad',location:'United States',canonicalUrl:'https://employer.test/1',description:'New Grad role. Build backend systems with Python. Requirements: 0-2 years experience.'};
 const decision={accepted:true,categories:['backend_distributed'],careerLevel:'new_grad',countries:['US'],techStack:[{name:'Python',evidence:'with Python'}],roleEvidence:'Backend Engineer',levelEvidence:'New Grad',locationEvidence:'United States',reason:'相关应届岗位'};
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
- for(const file of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('drizzle/'+file,'utf8'));
+ for(const file of fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('db/migrations/'+file,'utf8'));
  const db={prepare(sql){let values=[];const statement={bind(...v){values=v;return statement;},async first(){return sqlite.prepare(sql).get(...values)||null;},async all(){return{results:sqlite.prepare(sql).all(...values)};},async run(){const r=sqlite.prepare(sql).run(...values);return{meta:{changes:Number(r.changes),last_row_id:Number(r.lastInsertRowid)}};}};return statement;}};
  return{db,sqlite};
 }
@@ -80,4 +81,10 @@ test('Custom prompt reaches DeepSeek and cannot reuse an approval from another p
 test('BOSS own campus reads fifty undated full JDs without confusing update/end dates with publication',async t=>{
  t.mock.method(globalThis,'fetch',async(_url,init)=>{const b=JSON.parse(init.body);assert.equal(b.pageSize,50);assert.equal(b.encryptPageId,'official-page');return Response.json({code:0,zpData:{count:66,hasMore:true,geekVolunteerVOS:Array.from({length:66},(_,i)=>({encryptJobId:String(i),jobName:'Java Intern',orgName:'BOSS直聘',postDescription:'Build backend systems and distributed services using Java and SQL.',addressName:'中国北京',url:`https://www.zhipin.com/campus/job/${i}`,updateTimeStr:'2026-11-18',endTime:'2099-01-01'}))}});});
  const jobs=await bossCampus({id:1,name:'Boss直聘（公司校招）',url:'https://www.zhipin.com/campus/pc/',adapter:'boss_campus'},'official-page');assert.equal(jobs.length,50);assert(jobs.every(j=>j.postedAt===null));assert.match(jobs[0].description,/Java and SQL/);assert.equal(jobs[0].company,'BOSS直聘');
+});
+
+test('Crawl filter defaults match the default coarse rules, and screening rules set them', () => {
+ assert.equal(DEFAULT_CRAWL_FILTERS.rejectForeignLocations, DEFAULT_SCREENING.coarse.rejectForeignLocations);
+ const rules = { ...DEFAULT_SCREENING, coarse: { ...DEFAULT_SCREENING.coarse, rejectForeignLocations: false } };
+ assert.equal(withScreeningRules(rules, () => currentCrawlFilters().rejectForeignLocations), false);
 });
