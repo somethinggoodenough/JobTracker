@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { LanguageProvider } from "../shared/i18n/language-provider";
+import { LanguageProvider } from "@/shared/i18n/language-provider";
+import { messages } from "./messages";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN">
-      <body className="antialiased"><LanguageProvider>{children}</LanguageProvider></body>
+      <body className="antialiased"><LanguageProvider messages={messages}>{children}</LanguageProvider></body>
     </html>
   );
 }

@@ -1,18 +1,19 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { translate, type Locale, type Translate } from "@/shared/i18n/ui-language";
+import { translate, type Locale, type Messages, type Translate } from "./translate";
 
 const storageKey = "job-radar-language";
 const defaultLocale: Locale = "zh-CN";
 
 const LanguageContext = createContext<{ locale: Locale; t: Translate; toggleLanguage: () => void }>({
   locale: defaultLocale,
-  t: (message, ...values) => translate(defaultLocale, message, ...values),
+  t: (message, ...values) => translate({}, defaultLocale, message, ...values),
   toggleLanguage: () => {},
 });
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
+/** `messages` is the merged dictionary from src/app/messages.ts (every module contributes its own file). */
+export function LanguageProvider({ messages, children }: { messages: Messages; children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(defaultLocale);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", syncLanguage);
   }, []);
 
-  const t = useCallback<Translate>((message, ...values) => translate(locale, message, ...values), [locale]);
+  const t = useCallback<Translate>((message, ...values) => translate(messages, locale, message, ...values), [messages, locale]);
   useEffect(() => {
     document.documentElement.lang = locale;
     document.title = t("求职雷达 · Job Radar");
