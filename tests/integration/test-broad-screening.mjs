@@ -16,7 +16,7 @@ const fixtures=[
  {category:'software_engineering',title:'Software Engineer New Grad',country:'US',extra:'Visa sponsorship may be considered.'},
 ];
 const sql=value=>`'${String(value).replaceAll("'","''")}'`;
-function execute(command){execFileSync(process.execPath,['--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',command],{stdio:['ignore','pipe','pipe'],timeout:60000});}
+function execute(command){execFileSync(process.execPath,['--import','./scripts/wrangler-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',command],{stdio:['ignore','pipe','pipe'],timeout:60000});}
 async function api(path){
  for(let attempt=0;attempt<3;attempt++){
   let response;try{response=await fetch(base+path,{signal:AbortSignal.timeout(15000)});}catch(error){if(attempt===2)throw error;await new Promise(r=>setTimeout(r,250));continue;}

@@ -9,7 +9,7 @@ const state=path.resolve(root,process.env.JOB_RADAR_LOCAL_STATE_DIR || '.wrangle
 // Wrangler resolves --env-file against both cwd and its config directory. An absolute
 // path loads the one root .env in both places, without copying or bundling credentials.
 const envFile=path.join(root,'.env');
-const runtime=path.join(root,'.sites-runtime');
+const runtime=path.join(root,'.runtime');
 mkdirSync(runtime,{recursive:true});
 const key=randomBytes(32).toString('hex');
 const localBindings=path.join(runtime,`crawler-${process.pid}.env`);
@@ -17,7 +17,7 @@ mkdirSync(state,{recursive:true});
 const crawler = await superviseLocalCrawler({ key, filename: path.join(state,'crawl-details.sqlite') });
 const {port} = crawler;
 writeFileSync(localBindings,`JOB_RADAR_CRAWLER_PORT=${port}\nJOB_RADAR_CRAWLER_KEY=${key}\n`,{mode:0o600});
-const child=spawn(process.execPath,['--import',new URL('./sites-env.mjs',import.meta.url).href,
+const child=spawn(process.execPath,['--import',new URL('./wrangler-env.mjs',import.meta.url).href,
  path.join(root,'node_modules/wrangler/bin/wrangler.js'),'dev','--config',path.join(root,'dist/server/wrangler.json'),
  ...(existsSync(envFile)?['--env-file',envFile]:[]),'--local','--persist-to',state,
  '--env-file',localBindings,

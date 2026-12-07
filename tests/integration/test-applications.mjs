@@ -9,7 +9,7 @@ const analysis={accepted:true,categories:['backend_distributed'],careerLevel:'ne
 const base=process.argv[2]||'http://127.0.0.1:4173';
 const key=`application-test-${randomUUID()}`,url=`https://example.invalid/${key}`,now=new Date().toISOString();
 const sql=value=>`'${String(value).replaceAll("'","''")}'`;
-function execute(command){execFileSync(process.execPath,['--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',command],{cwd:process.cwd(),stdio:['ignore','pipe','pipe'],timeout:60000});}
+function execute(command){execFileSync(process.execPath,['--import','./scripts/wrangler-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',command],{cwd:process.cwd(),stdio:['ignore','pipe','pipe'],timeout:60000});}
 async function api(path,method='GET',body){const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});return {status:r.status,...await r.json()};}
 const expectOK=result=>{assert(result.status===200||result.status===201,JSON.stringify(result));return result;};
 let applicationId;

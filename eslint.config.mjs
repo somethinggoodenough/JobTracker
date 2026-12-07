@@ -9,7 +9,7 @@ const eslintConfig = defineConfig([
     "dist/**",
     ".vinext/**",
     ".wrangler/**",
-    ".sites-runtime/**",
+    ".runtime/**",
     "outputs/**",
     "work/**",
   ]),
