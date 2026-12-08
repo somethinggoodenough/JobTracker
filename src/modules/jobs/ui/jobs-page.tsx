@@ -33,7 +33,7 @@ export type JobsPageProps = {
   onApplicationAdded: () => void;
 };
 
-type JobsResponse = { jobs: Job[]; stats: Stats; latestRun: Run; pagination: Pages & { offset: number }; today: { start: string; end: string } };
+type JobsResponse = { jobs: Job[]; resumeCount: number; stats: Stats; latestRun: Run; pagination: Pages & { offset: number }; today: { start: string; end: string } };
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /** Discover: filters | job list | job detail. */
@@ -124,7 +124,7 @@ export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersio
     if (adding.has(job.id)) return;
     setAdding(previous => new Set(previous).add(job.id));
     try {
-      const result = await sendJson<{ application: { id: number }; created: boolean }>("/api/applications", "POST", { jobId: job.id });
+      const result = await sendJson<{ application: { id: number }; created: boolean }>("/api/applications", "POST", { jobId: job.id, resumeId: job.match?.resume.id ?? null });
       setOverrides(previous => ({ ...previous, [job.id]: { ...previous[job.id], application_id: result.application.id } }));
       openApplication(result.application.id); onApplicationAdded();
       notify(result.created ? "已加入申请职位状态，可继续填写申请资料" : "该职位已在申请记录中");
@@ -168,7 +168,7 @@ export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersio
     ...(filters.unseen ? [{ label: t("只看未读"), clear: () => update({ unseen: false }) }] : []),
     ...(filters.hidden !== "exclude" ? [{ label: filters.hidden === "only" ? t("只看已隐藏") : t("包含已隐藏"), clear: () => update({ hidden: "exclude" }) }] : []),
   ];
-  const clearAll = () => { setDraft({ q: "", location: "" }); setFilters(defaultFilters); };
+  const clearAll = () => { setDraft({ q: "", location: "" }); setFilters(previous => ({ ...defaultFilters, sort: previous.sort })); };
 
   const filterPanel = <div className="space-y-3">
     <label className="filter-field"><Search size={16} /><input ref={searchInput} aria-label={t("搜索职位")} value={draft.q} onChange={event => setDraft(d => ({ ...d, q: event.target.value }))} placeholder={t("公司、职位或技能…（/）")} /></label>
@@ -213,7 +213,14 @@ export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersio
         {selectedTags.map(tag => <span key={tag.key} className="tag !border-radar-blue !bg-radar-hover !text-radar-strong">{tag.label}<button type="button" onClick={() => changeTags(selectedTags.filter(item => item.key !== tag.key))} aria-label={t("移除技术栈筛选 {0}", tag.label)} className="ml-1"><X size={12} /></button></span>)}
         <button type="button" onClick={clearAll} className="text-xs text-radar-accent-ink hover:underline">{t("清除全部")}</button>
       </div>}
-      <p className="mb-2 text-xs text-radar-subtle">{t("共 {0} 个职位 · 第 {1} / {2} 页", pages.total, pages.page, pages.totalPages)}<span className="hidden items-center gap-1 lg:inline-flex"> · <Keyboard size={12} />{t("j/k 移动 · Enter 打开 · a 加入申请 · x 隐藏")}</span></p>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-radar-subtle">{t("共 {0} 个职位 · 第 {1} / {2} 页", pages.total, pages.page, pages.totalPages)}<span className="hidden items-center gap-1 lg:inline-flex"> · <Keyboard size={12} />{t("j/k 移动 · Enter 打开 · a 加入申请 · x 隐藏")}</span></p>
+        <label className="flex items-center gap-1.5 text-xs text-radar-muted">{t("排序")}
+          <select aria-label={t("排序")} value={filters.sort} onChange={event => update({ sort: event.target.value as JobFilters["sort"] })} className="source-input !py-1 text-xs">
+            <option value="newest">{t("最新")}</option><option value="match">{t("匹配度")}</option>
+          </select></label>
+      </div>
+      {filters.sort === "match" && data && !data.resumeCount && <p className="mb-2 text-xs text-amber-800">{t("简历库还没有简历，无法计算匹配度。")}</p>}
       {!data && loading ? <LoadingCards /> : jobs.length ? <div className={`space-y-3 ${loading ? "opacity-60" : ""}`}>
         {jobs.map(job => <JobCard key={job.id} job={job} now={now} selected={job.id === selectedId} activeTags={selectedTags} onTag={addTag}
           adding={adding.has(job.id)} onAdd={() => void addApplication(job)} onClick={() => select(job)} onHide={() => void hide(job, null)} />)}

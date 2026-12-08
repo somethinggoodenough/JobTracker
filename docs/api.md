@@ -8,6 +8,7 @@
 - `tags=python,kubernetes`（`/api/jobs` 与 `/api/resumes` 均支持）：按技术栈筛选，多个 tag 必须同时满足；别名会归一化（k8s = Kubernetes），且精确匹配（`java` 不匹配 JavaScript）。
 - 只返回当前求职偏好范围内的职位（国家、级别、方向），保留期也来自求职偏好。`hidden=exclude|include|only`（默认 exclude）与 `seen=unseen`：按“已隐藏”“已看过”标记筛选。
 - `PUT /api/jobs/:id/mark`：`{ "seen": true }` 标记已看过（保留第一次时间）；`{ "hidden": true, "reason": "irrelevant|level|location|company|other" }` 隐藏，`{ "hidden": false }` 取消。标记按去重键保存，职位重新抓取后仍然有效；职位消失 60 天后清理。职位列表每条返回 `seen_at`、`hidden_at`、`hidden_reason`。
+- 匹配度：`/api/jobs` 的每条职位带 `match`（`{ score: 0–100, matched, missing, resume: { id, name, version } }`），是简历库中技能覆盖率最高的简历；JD 没有技能或没有简历有技术栈时为 `null`。`sort=match` 按匹配度从高到低排序（同分按发布时间），否则按发布时间。响应另带 `sort` 和 `resumeCount`。计算见 `src/modules/screening/domain/match.ts`。
 - `GET /api/jobs/tags?<与 /api/jobs 相同的参数>`：当前筛选结果中最常见的 40 个技术栈及数量。
 - `GET /api/resumes/tags`：简历库中全部技术栈及每个的简历数。
 - `GET /api/ai/status`：返回是否配置密钥（不返回密钥）、模型、候选队列数、纽约日期的每日额度/已用/剩余/重置时间、本月请求次数及 token 用量。
@@ -16,13 +17,14 @@
 
 ## 申请记录
 
-- `GET /api/applications/analytics`：读取申请分析数据。
+- `GET /api/applications/analytics`：读取申请分析数据。每条带 `timeline`（状态、时间、面试轮次 `detail`）、`status` 和申请时的匹配度 `matchScore`；阶段转化、停留天数、回复曲线和匹配度分组在前端用 `src/modules/applications/domain/analytics-view.ts` 计算。
 - `GET /api/applications?page=1&q=&status=`：每页 50 条申请记录，支持搜索和状态筛选。`board=1` 时不分页，一次返回最多 500 条供看板使用。响应总带服务器时间 `now`，用于计算阶段停留天数。
 - `GET /api/applications/resume-usage`：每份简历的投递次数、有回复数（进入筛选、面试、offer 或被拒）、已有结果数（`matured`，除仍在等待和已撤回外）和最近一次投递时间。
-- `POST /api/applications`：传入 `{ "jobId": 123 }` 创建职位快照，重复添加返回已有记录。
-- `GET /api/applications/follow-ups`：需要跟进的申请（收藏 3 天未投、投递或筛选 7 天无进展、投递 18 天以上快要算作没回音、面试后 5 天无消息），最紧急的在前。规则见 `src/modules/applications/domain/follow-up.ts`。
+- `POST /api/applications`：传入 `{ "jobId": 123 }` 创建职位快照，重复添加返回已有记录。可选 `resumeId`（通常是职位的推荐简历）：只在新建记录时选中这份简历的当前版本。
+- `GET /api/applications/follow-ups`：需要跟进的申请（收藏 3 天未投、投递、筛选或笔试 / OA 7 天无进展、投递 18 天以上快要算作没回音、面试后 5 天无消息），最紧急的在前。规则见 `src/modules/applications/domain/follow-up.ts`。
 - `POST /api/applications/:id/snooze`：`{ "days": 1–30 }`，在跟进列表中隐藏一段时间；不改变记录版本。状态变化时自动取消。
-- `GET/PATCH/DELETE /api/applications/:id`：读取资料与时间线、保存资料、移除记录。PATCH 传入 `resume,email,applied_at,status,status_at,version`；日期使用含时区的 ISO 时间，过期版本返回 409。
+- `GET/PATCH/DELETE /api/applications/:id`：读取资料与时间线、保存资料、移除记录。PATCH 传入 `resume,email,applied_at,status,status_at,version`；日期使用含时区的 ISO 时间，过期版本返回 409。状态为 `saved|applied|screening|oa|interview|offer|accepted|rejected|withdrawn`（`oa` = 笔试 / OA）。
+- 面试轮次：`status` 为 `interview` 时可传 `stage_detail`（一面、二面、三面、终面或最多 40 字的自定义文本，`null` 表示未细分）；其他状态传非空值返回 400。省略时状态不变则保留原轮次，状态改变则清空。轮次变化（状态不变）也会在时间线新增一条事件，事件的 `detail` 为新轮次。
 - PATCH 可额外传 `resume_id,resume_version` 选择简历库版本；传 `resume_id:null` 取消选择，省略这两项保留原选择与快照。`resume_snapshot` 为只读字段。
 
 ## 简历与附件

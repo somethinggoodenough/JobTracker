@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import { applicationAnalytics, buildAnalyticsItem, GHOST_DAYS } from '../src/modules/applications/server/analytics.ts';
-import { kpis, weekly, funnel, skillGaps, groupRows, linkedItems, timeRange } from '../src/modules/applications/domain/analytics-view.ts';
+import { kpis, weekly, skillGaps, groupRows, linkedItems, timeRange } from '../src/modules/applications/domain/analytics-view.ts';
 import { normalizeTechnologies } from '../src/shared/lib/tech-tags.ts';
 
 const now = new Date('2026-11-18T12:00:00Z');
@@ -108,14 +108,13 @@ test('analytics joins job discovery first, falls back to live jobs, and returns 
  } finally { sqlite.close(); }
 });
 
-test('KPI and funnel count replies consistently and exclude waiting and withdrawn from response rates', () => {
+test('KPI counts replies consistently and exclude waiting and withdrawn from response rates', () => {
  const applications = ['offer', 'interview', 'screening', 'rejected', 'ghosted', 'waiting', 'withdrawn'].map((outcome, id) => ({
   ...item({ id }), outcome, firstResponseDays: id < 4 ? id : null,
  }));
  assert.deepEqual(kpis(applications), {
   submitted: 7, replied: 4, mature: 5, responseRate: 0.8, waiting: 1, withdrawn: 1, interviewed: 2, medianResponse: 1.5,
  });
- assert.deepEqual(funnel(applications).map(row => row.amount), [7,4,3,2,1]);
  assert.equal(kpis(applications.slice(-2)).responseRate, null);
 });
 

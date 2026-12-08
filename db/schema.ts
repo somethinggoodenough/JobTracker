@@ -141,6 +141,8 @@ export const applications = sqliteTable("applications", {
   appliedAt: text("applied_at"),
   status: text("status").notNull().default("saved"),
   statusAt: text("status_at").notNull(),
+  // Interview round ("一面", "终面" or custom text); only set while status is interview.
+  stageDetail: text("stage_detail"),
   // "Remind me later" for the follow-up list; cleared whenever the status changes.
   followUpSnoozedUntil: text("follow_up_snoozed_until"),
   version: integer("version").notNull().default(1),
@@ -158,6 +160,7 @@ export const applicationEvents = sqliteTable("application_events", {
   applicationId: integer("application_id").notNull().references(() => applications.id, { onDelete: "cascade" }),
   status: text("status").notNull(),
   reachedAt: text("reached_at").notNull(),
+  detail: text("detail"),
   recordedAt: text("recorded_at").notNull(),
 }, (table) => [index("application_events_application_idx").on(table.applicationId, table.id)]);
 

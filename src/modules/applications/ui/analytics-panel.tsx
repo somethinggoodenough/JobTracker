@@ -2,12 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
-import { DIMENSIONS, groupRows, linkedItems, timeRange, type Dimension, type LinkedFilter } from "@/modules/applications/domain/analytics-view";
+import { DIMENSIONS, MATCH_GROUPS, STAGE_LABELS, groupRows, linkedItems, timeRange, type Dimension, type LinkedFilter } from "@/modules/applications/domain/analytics-view";
 import { useLocalStorage } from "@/shared/ui/use-local-storage";
 import { useLanguage } from "@/shared/i18n/language-provider";
 import KpiRow from "./analytics/kpi-row";
 import WeeklyChart from "./analytics/weekly-chart";
-import FunnelChart from "./analytics/funnel-chart";
+import StageFlow from "./analytics/stage-flow";
+import ResponseCurveChart from "./analytics/response-curve-chart";
+import MatchOutcomeChart from "./analytics/match-outcome-chart";
 import CoverageChart from "./analytics/coverage-chart";
 import SkillGapChart from "./analytics/skill-gap-chart";
 import GroupComparison from "./analytics/group-comparison";
@@ -67,6 +69,12 @@ export default function ApplicationAnalyticsPanel({ refreshKey, onOpen }: { refr
       const item = data.items.find(item => item.id === filter.id);
       return item ? item.company + " · " + item.title : t("申请记录");
     }
+    if (filter.kind === "stage") return t("到达{0}", t(STAGE_LABELS[filter.stage]));
+    if (filter.kind === "match") {
+      const group = MATCH_GROUPS.find(group => group.key === filter.group)!;
+      return group.key === "unknown" ? t(group.label) : t("匹配度 {0}", group.label);
+    }
+    if (filter.kind === "cohort") return t("{0} 当周投递", filter.week);
     const group = (filter.dimension === dimension ? rows : groupRows(items, filter.dimension))
       .find(group => group.key === filter.key) ?? groupRows(data.items, filter.dimension).find(group => group.key === filter.key);
     return group ? (filter.dimension === "resume" && group.key ? group.label : t(group.label)) : t(DIMENSIONS[filter.dimension]);
@@ -94,12 +102,16 @@ export default function ApplicationAnalyticsPanel({ refreshKey, onOpen }: { refr
         ? t("这个时间范围内没有投递记录。")
         : t("记录第一份投递后，这里会显示按简历、国家、岗位和技术栈的统计。")}</EmptyChart> : <>
         <OutcomeLegend ghostDays={data.ghostDays} />
-        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+        <StageFlow items={filter && filter.kind !== "stage" ? selected : items} now={now} selected={filter?.kind === "stage" ? filter.stage : undefined} onStage={stage => select({ kind: "stage", stage })} />
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+          <ResponseCurveChart items={items} now={now} selectedWeek={filter?.kind === "cohort" ? filter.week : undefined} onWeek={week => select({ kind: "cohort", week })} />
           <WeeklyChart items={items} now={now} active={active} />
-          <FunnelChart items={items} active={active} />
         </div>
-        <CoverageChart items={items} active={active} selected={filter?.kind === "application" ? filter.id : undefined}
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <MatchOutcomeChart items={items} selected={filter?.kind === "match" ? filter.group : undefined} onGroup={group => select({ kind: "match", group })} />
+          <CoverageChart items={items} active={active} selected={filter?.kind === "application" ? filter.id : undefined}
           onOpen={id => { select({ kind: "application", id }); onOpen(id); }} />
+        </div>
         <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
           <SkillGapChart items={items} active={active} selected={filter?.kind === "skill" ? filter.skill : undefined} onSelect={skill => select({ kind: "skill", skill })} />
           <GroupComparison rows={rows} dimension={dimension} onDimension={chooseDimension} active={active}

@@ -5,15 +5,17 @@ import { BellRing, ChevronDown, ChevronRight, GripVertical } from "lucide-react"
 import { useLanguage } from "@/shared/i18n/language-provider";
 import { sendJson, useApi } from "@/shared/ui/use-api";
 import { applicationStatuses, type ApplicationResumeSnapshot, type ApplicationStatus } from "@/modules/applications/domain/types";
+import { InterviewRoundField } from "./interview-round";
 
 type BoardRecord = {
   id: number; company: string; title: string; location: string; status: ApplicationStatus; status_at: string;
   applied_at: string | null; resume: string; email: string; version: number; resume_snapshot: ApplicationResumeSnapshot | null;
+  stage_detail: string | null;
 };
 type BoardResponse = { applications: BoardRecord[]; now: string };
 
 /** Open stages get a column each; final stages share one collapsed column. */
-const STAGES: ApplicationStatus[] = ["saved", "applied", "screening", "interview", "offer"];
+const STAGES: ApplicationStatus[] = ["saved", "applied", "screening", "oa", "interview", "offer"];
 const FINAL: ApplicationStatus[] = ["accepted", "rejected", "withdrawn"];
 const DAY = 86_400_000;
 
@@ -34,16 +36,18 @@ export function ApplicationBoard({ refreshKey, onOpen, onChanged }: { refreshKey
   const byStatus = (status: ApplicationStatus) => records.filter(record => record.status === status);
   const finalCount = FINAL.reduce((sum, status) => sum + byStatus(status).length, 0);
 
-  async function move(record: BoardRecord, status: ApplicationStatus) {
-    if (record.status === status) return;
+  /** Move to another stage, or (same stage, `round` given) record a new interview round. */
+  async function move(record: BoardRecord, status: ApplicationStatus, round?: string) {
+    if (record.status === status && round === undefined) return;
     const at = new Date().toISOString();
-    const previous = { status: record.status, status_at: record.status_at, applied_at: record.applied_at, version: record.version };
+    const previous = { status: record.status, status_at: record.status_at, applied_at: record.applied_at, version: record.version, stage_detail: record.stage_detail };
     const appliedAt = record.applied_at ?? (status === "saved" ? null : at);
-    setOverrides(current => ({ ...current, [record.id]: { ...current[record.id], status, status_at: at, applied_at: appliedAt } }));
+    const stageDetail = status === "interview" ? (round ?? null) || null : null;
+    setOverrides(current => ({ ...current, [record.id]: { ...current[record.id], status, status_at: at, applied_at: appliedAt, stage_detail: stageDetail } }));
     setMessage("");
     try {
       const result = await sendJson<{ application: { version: number; status_at: string } }>(`/api/applications/${record.id}`, "PATCH",
-        { resume: record.resume, email: record.email, applied_at: appliedAt, status, status_at: at, version: record.version });
+        { resume: record.resume, email: record.email, applied_at: appliedAt, status, status_at: at, stage_detail: stageDetail, version: record.version });
       setOverrides(current => ({ ...current, [record.id]: { ...current[record.id], version: result.application.version, status_at: result.application.status_at } }));
       onChanged();
     } catch (failure) {
@@ -73,6 +77,8 @@ export function ApplicationBoard({ refreshKey, onOpen, onChanged }: { refreshKey
         {needsFollowUp.has(record.id) && <BellRing size={14} className="shrink-0 text-[#a3802c]" aria-label={t("需要跟进")} />}
       </div>
       <p className="mt-2 truncate text-xs text-radar-muted">{record.resume_snapshot ? `${record.resume_snapshot.name} · v${record.resume_snapshot.version}` : record.resume || t("未选择简历")}</p>
+      {record.status === "interview" && <InterviewRoundField key={`${record.id}:${record.version}`} label={t("{0} 的面试轮次", record.title)} className="mt-2"
+        value={record.stage_detail ?? ""} onChange={round => void move(record, "interview", round)} />}
       <div className="mt-2 flex items-center justify-between gap-2 text-xs text-radar-subtle">
         <span>{t("本阶段 {0} 天", days)}</span>
         <select aria-label={t("移动 {0} 到", record.title)} value={record.status} onChange={event => void move(record, event.target.value as ApplicationStatus)}

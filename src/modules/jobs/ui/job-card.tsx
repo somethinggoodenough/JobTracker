@@ -21,7 +21,7 @@ export function JobCard({ job, onClick, onAdd, adding, activeTags = [], onTag, s
       <div className="flex gap-4"><div className="company-mark">{job.company.slice(0, 2).toUpperCase()}</div><div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-4"><div><p className="flex items-center gap-1.5 text-xs font-medium text-radar-subtle">{unseen && <span className="rounded-full bg-radar-blue px-1.5 text-[10px] font-bold text-white" aria-label={t("未看过")}>{t("新")}</span>}{job.company}</p><h3 className="mt-1 text-[17px] font-semibold tracking-[-.02em] text-radar-ink group-hover:text-radar-blue-hover">{job.title}</h3></div><ChevronRight className="mt-2 shrink-0 text-radar-faint" size={19} /></div>
         <ClassificationTags analysis={job.classification} />
-        <FreshnessBadge job={job} now={now} />
+        <FreshnessBadge job={job} now={now} />{job.match && <MatchBadge score={job.match.score} />}
         <div className="mt-4 flex flex-wrap gap-2"><Tag icon={<MapPin />} text={job.location === "未注明" ? t("未注明") : job.location} />{job.workplace_type && <Tag text={job.workplace_type} />}{job.employment_type && <Tag text={job.employment_type} />}{job.salary && <Tag text={job.salary} />}</div>
         <div className="mt-4 flex items-center justify-between text-xs text-radar-subtle"><span>{job.department || job.source_name}</span><span>{job.publication_verified ? relativeTime(t, job.posted_at) : t("首次发现 {0}", relativeTime(t, job.first_seen_at))}</span></div>
       </div></div>
@@ -34,6 +34,13 @@ export function JobCard({ job, onClick, onAdd, adding, activeTags = [], onTag, s
     <button onClick={onAdd} disabled={adding} aria-label={job.application_id ? t("编辑 {0} 的申请记录", job.title) : t("将 {0} 加入申请职位状态", job.title)} title={job.application_id ? t("已加入，点击编辑申请记录") : t("加入申请职位状态")} className="grid size-10 shrink-0 place-items-center rounded-xl border border-radar-border bg-radar-soft text-radar-strong transition hover:bg-radar-hover disabled:opacity-50">{adding ? <RefreshCw size={17} className="animate-spin" /> : job.application_id ? <Check size={18} /> : <Plus size={18} />}</button>
     {onHide && !job.hidden_at && <button onClick={onHide} aria-label={t("隐藏 {0}", job.title)} title={t("隐藏（不感兴趣）")} className="grid size-10 shrink-0 place-items-center rounded-xl border border-radar-line text-radar-subtle transition hover:bg-radar-tint"><EyeOff size={17} /></button>}
   </article>;
+}
+
+/** Skill coverage of the best resume (0–100). */
+export function MatchBadge({ score }: { score: number }) {
+  const { t } = useLanguage();
+  const tone = score >= 70 ? "!bg-emerald-50 !text-emerald-800 !border-emerald-200" : score >= 40 ? "" : "!bg-gray-100 !text-gray-700";
+  return <span className={`tag mt-2 ml-1.5 ${tone}`} title={t("技能匹配度：简历覆盖的 JD 技能比例")}>{t("匹配 {0}%", score)}</span>;
 }
 
 export function Tag({ icon, text }: { icon?: ReactNode; text: string }) { return <span className="tag">{icon && <span className="[&>svg]:size-3">{icon}</span>}{text}</span>; }

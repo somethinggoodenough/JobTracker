@@ -3,7 +3,7 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { BarChart2, Table2 } from "lucide-react";
 import { useLanguage } from "@/shared/i18n/language-provider";
-import { OUTCOMES, OUTCOME_STYLE } from "@/modules/applications/domain/analytics-view";
+import { OUTCOMES, OUTCOME_STYLE, SMALL_SAMPLE, type Ratio, type StageFate } from "@/modules/applications/domain/analytics-view";
 import type { Locale, Translate } from "@/shared/i18n/translate";
 import type { AnalyticsItem, AnalyticsOutcome } from "@/modules/applications";
 
@@ -63,7 +63,7 @@ export function applicationLabel(item: AnalyticsItem, locale: Locale, t: Transla
   return t("{0} · {1} · {2} · 覆盖率 {3}", item.company, item.title, t(OUTCOME_STYLE[item.outcome].label), formatPercent(item.coverage, locale));
 }
 
-const progressRejection = { offer: "收到 Offer 后被拒", interview: "面试后被拒", screening: "筛选后被拒" } as const;
+const progressRejection = { offer: "收到 Offer 后被拒", interview: "面试后被拒", oa: "笔试 / OA 后被拒", screening: "筛选后被拒" } as const;
 export function ApplicationPreview({ item }: { item: AnalyticsItem | null }) {
   const { t, locale } = useLanguage();
   if (!item) return null;
@@ -79,3 +79,17 @@ export function ApplicationPreview({ item }: { item: AnalyticsItem | null }) {
 export function EmptyChart({ children }: { children: ReactNode }) {
   return <p className="rounded-xl border border-dashed border-radar-line px-4 py-6 text-sm leading-6 text-radar-muted">{children}</p>;
 }
+
+/** A rate with its n/N; greyed with "样本不足" when N is below the small-sample floor. */
+export function RatioText({ value }: { value: Ratio | null }) {
+  const { t, locale } = useLanguage();
+  if (!value) return <span>—</span>;
+  return <span className={value.small ? "text-radar-faint" : ""} title={value.small ? t("样本不足（少于 {0} 条），仅供参考", SMALL_SAMPLE) : undefined}>
+    <strong className={`font-semibold tabular-nums ${value.small ? "" : "text-radar-ink"}`}>{formatPercent(value.rate, locale)}</strong>
+    <span className="ml-1 tabular-nums">{value.n}/{value.total}</span>
+    {value.small && value.total > 0 && <span className="ml-1 text-[10px]">{t("样本不足")}</span>}
+  </span>;
+}
+
+/** Colors for what happened after a stage, borrowed from the outcome legend. */
+export const FATE_OUTCOME = { advanced: "interview", rejected: "rejected", stalled: "ghosted", withdrawn: "withdrawn", pending: "waiting" } as const satisfies Record<StageFate, AnalyticsOutcome>;

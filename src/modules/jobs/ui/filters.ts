@@ -12,12 +12,14 @@ export type JobFilters = {
   baseline: boolean;
   hidden: "exclude" | "include" | "only";
   unseen: boolean;
+  /** List order; not a filter (kept by "clear all"). */
+  sort: "newest" | "match";
   page: number;
 };
 
 export const defaultFilters: JobFilters = {
   q: "", location: "", type: "", companyCountry: "", category: "", level: "", tags: [],
-  baseline: false, hidden: "exclude", unseen: false, page: 1,
+  baseline: false, hidden: "exclude", unseen: false, sort: "newest", page: 1,
 };
 
 type Params = Record<string, string | string[] | undefined>;
@@ -34,6 +36,7 @@ export function filtersFromParams(params: Params): JobFilters {
     baseline: one(params.baseline) === "1",
     hidden: hidden === "include" || hidden === "only" ? hidden : "exclude",
     unseen: one(params.unseen) === "1",
+    sort: one(params.sort) === "match" ? "match" : "newest",
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
   };
 }
@@ -46,6 +49,7 @@ export function filtersToParams(filters: JobFilters): URLSearchParams {
   if (filters.baseline) params.set("baseline", "1");
   if (filters.hidden !== "exclude") params.set("hidden", filters.hidden);
   if (filters.unseen) params.set("unseen", "1");
+  if (filters.sort === "match") params.set("sort", "match");
   if (filters.page > 1) params.set("page", String(filters.page));
   return params;
 }
@@ -58,11 +62,12 @@ export function filtersToApi(filters: JobFilters): URLSearchParams {
   if (filters.baseline) params.set("freshness", "published,new,uncertain,baseline");
   if (filters.hidden !== "exclude") params.set("hidden", filters.hidden);
   if (filters.unseen) params.set("seen", "unseen");
+  if (filters.sort === "match") params.set("sort", "match");
   return params;
 }
 
-/** How many filters differ from the defaults (page excluded). */
+/** How many filters differ from the defaults (page and sort excluded). */
 export function activeFilterCount(filters: JobFilters) {
-  const { page: _page, tags, ...rest } = filters;
+  const { page: _page, sort: _sort, tags, ...rest } = filters;
   return tags.length + Object.entries(rest).filter(([key, value]) => value !== defaultFilters[key as keyof typeof rest]).length;
 }

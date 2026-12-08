@@ -11,9 +11,9 @@ import nextTs from "eslint-config-next/typescript";
 const allowedDependencies = {
   catalog: [],
   crawling: ["catalog"],
-  resumes: [],
+  resumes: ["screening"],
   screening: ["crawling", "catalog"],
-  jobs: ["crawling", "screening", "catalog"],
+  jobs: ["crawling", "screening", "catalog", "resumes"],
   sources: ["crawling", "catalog", "sync"],
   applications: ["jobs", "resumes", "screening"],
   sync: ["crawling", "screening", "jobs", "catalog", "sources"],

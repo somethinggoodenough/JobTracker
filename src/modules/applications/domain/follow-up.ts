@@ -6,7 +6,7 @@ const DAY = 86_400_000;
 export const FOLLOW_UP_DAYS = {
   /** Saved but not applied. */
   saved: 3,
-  /** Applied or screening with no status change. */
+  /** Applied, screening or OA with no status change. */
   waiting: 7,
   /** Interviewed with no news. */
   interview: 5,
@@ -46,7 +46,8 @@ export function followUpFor(application: FollowUpInput, now = new Date()): Follo
       return sinceSaved >= FOLLOW_UP_DAYS.saved ? { reason: "not_applied", days: sinceSaved } : null;
     }
     case "applied":
-    case "screening": {
+    case "screening":
+    case "oa": {
       if (sinceStatus < FOLLOW_UP_DAYS.waiting) return null;
       const sinceApplied = days(application.applied_at, time) ?? sinceStatus;
       if (sinceApplied >= FOLLOW_UP_DAYS.giveUp) return null;

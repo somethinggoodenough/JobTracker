@@ -4,6 +4,7 @@ import { careerLevels, jobCategories } from "@/modules/screening/domain/classifi
 export const OUTCOME_STYLE = {
   offer: { label: "Offer", color: "#154778", outline: "none" },
   interview: { label: "面试", color: "#277bbd", outline: "none" },
+  oa: { label: "笔试 / OA", color: "#4f9ad6", outline: "none" },
   screening: { label: "筛选", color: "#83bce9", outline: "none" },
   rejected: { label: "被拒", color: "#c9733e", outline: "none" },
   ghosted: { label: "没回音", color: "#b8bdb4", outline: "none" },
@@ -12,7 +13,7 @@ export const OUTCOME_STYLE = {
 } as const satisfies Record<AnalyticsOutcome, { label: string; color: string; outline: string }>;
 
 export const OUTCOMES = Object.keys(OUTCOME_STYLE) as AnalyticsOutcome[];
-const responseOutcomes = new Set<AnalyticsOutcome>(["offer", "interview", "screening", "rejected"]);
+const responseOutcomes = new Set<AnalyticsOutcome>(["offer", "interview", "oa", "screening", "rejected"]);
 const DAY = 86_400_000;
 const nyDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
 
@@ -21,7 +22,8 @@ export const DIMENSIONS = {
 } as const;
 export type Dimension = keyof typeof DIMENSIONS;
 export type LinkedFilter = { kind: "skill"; skill: string } | { kind: "group"; dimension: Dimension; key: string }
-  | { kind: "application"; id: number };
+  | { kind: "application"; id: number } | { kind: "stage"; stage: PipelineStage } | { kind: "match"; group: MatchGroup }
+  | { kind: "cohort"; week: string };
 
 export function responseCounts(items: readonly AnalyticsItem[]) {
   let replied = 0, mature = 0;
@@ -77,17 +79,6 @@ export function outcomeCounts(items: readonly AnalyticsItem[]) {
   const counts = Object.fromEntries(OUTCOMES.map(outcome => [outcome, 0])) as Record<AnalyticsOutcome, number>;
   for (const item of items) counts[item.outcome]++;
   return counts;
-}
-
-export function funnel(items: readonly AnalyticsItem[]) {
-  const c = outcomeCounts(items);
-  return [
-    { label: "投递", amount: items.length, color: OUTCOME_STYLE.ghosted.color },
-    { label: "有回复", amount: c.offer + c.interview + c.screening + c.rejected, color: OUTCOME_STYLE.screening.color },
-    { label: "筛选及以上", amount: c.offer + c.interview + c.screening, color: OUTCOME_STYLE.screening.color },
-    { label: "面试及以上", amount: c.offer + c.interview, color: OUTCOME_STYLE.interview.color },
-    { label: "Offer", amount: c.offer, color: OUTCOME_STYLE.offer.color },
-  ];
 }
 
 export function skillGaps(items: readonly AnalyticsItem[], limit = 15) {
@@ -146,5 +137,188 @@ export function linkedItems(items: readonly AnalyticsItem[], filter: LinkedFilte
     case "skill": return items.filter(item => item.jdSkills.includes(filter.skill));
     case "application": return items.filter(item => item.id === filter.id);
     case "group": return groupRows(items, filter.dimension).find(group => group.key === filter.key)?.items ?? [];
+    case "stage": return items.filter(item => stageTimes(item).has(filter.stage));
+    case "match": return items.filter(item => matchGroup(item) === filter.group);
+    case "cohort": return items.filter(item => new Date(monday(new Date(item.appliedAt))).toISOString().slice(0, 10) === filter.week);
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Stage analytics (v2). Pipeline: 投递 → 筛选 → 笔试/OA → 面试 → Offer. A stage that was
+// skipped (applied straight to interview) is not "reached", so it neither helps nor hurts that
+// stage's conversion. Rates always come with n/N; N < SMALL_SAMPLE is flagged.
+
+export const PIPELINE = ["applied", "screening", "oa", "interview", "offer"] as const;
+export type PipelineStage = typeof PIPELINE[number];
+export type OpenStage = Exclude<PipelineStage, "offer">;
+export const STAGE_LABELS: Record<PipelineStage, string> = { applied: "投递", screening: "筛选", oa: "笔试 / OA", interview: "面试", offer: "Offer" };
+/** Days at a stage with no news before it counts as concluded ("没回音"); applied matches GHOST_DAYS. */
+export const STAGE_TIMEOUT_DAYS: Record<OpenStage, number> = { applied: 21, screening: 21, oa: 14, interview: 14 };
+export const SMALL_SAMPLE = 5;
+export const UNSPLIT_INTERVIEW = "面试（未细分）";
+const PRESET_ROUNDS = ["一面", "二面", "三面", "终面"];
+
+export type Ratio = { n: number; total: number; rate: number | null; small: boolean };
+export const ratio = (n: number, total: number): Ratio => ({ n, total, rate: total ? n / total : null, small: total < SMALL_SAMPLE });
+
+export type StageFate = "advanced" | "rejected" | "withdrawn" | "stalled" | "pending";
+export const FATES: StageFate[] = ["advanced", "rejected", "stalled", "withdrawn", "pending"];
+export const FATE_LABELS: Record<StageFate, string> = { advanced: "进入下一步", rejected: "被拒", stalled: "没回音", withdrawn: "撤回", pending: "仍在等待" };
+
+const pipelineIndex = (status: string) => status === "accepted" ? PIPELINE.indexOf("offer") : PIPELINE.indexOf(status as PipelineStage);
+
+/** When the application first reached each pipeline stage (applied = the analytics applied time). */
+export function stageTimes(item: AnalyticsItem) {
+  const times = new Map<PipelineStage, number>([["applied", Date.parse(item.appliedAt)]]);
+  for (const event of item.timeline) {
+    const index = pipelineIndex(event.status);
+    if (index < 1) continue;
+    const time = Date.parse(event.at), stage = PIPELINE[index];
+    if (!times.has(stage) || time < times.get(stage)!) times.set(stage, time);
+  }
+  if (pipelineIndex(item.status) > 0 && !times.has(PIPELINE[pipelineIndex(item.status)])) {
+    times.set(PIPELINE[pipelineIndex(item.status)], Math.max(...times.values()));
+  }
+  return times;
+}
+
+function furthest(times: Map<PipelineStage, number>) {
+  return Math.max(...[...times.keys()].map(stage => PIPELINE.indexOf(stage)));
+}
+
+/** What happened after the application reached `stage` (it must have), judged at `now`. */
+export function stageFate(item: AnalyticsItem, stage: OpenStage, now: Date, since?: number): StageFate {
+  const times = stageTimes(item);
+  if (furthest(times) > PIPELINE.indexOf(stage)) return "advanced";
+  if (item.status === "rejected" || item.timeline.some(event => event.status === "rejected")) return "rejected";
+  if (item.status === "withdrawn") return "withdrawn";
+  // Last news at this stage; "saved" (recorded when the job is first tracked) is not news.
+  const last = Math.max(since ?? times.get(stage) ?? 0, ...item.timeline.filter(event => event.status !== "saved").map(event => Date.parse(event.at)).filter(Number.isFinite));
+  return now.getTime() - last >= STAGE_TIMEOUT_DAYS[stage] * DAY ? "stalled" : "pending";
+}
+
+type FateCounts = Record<StageFate, number>;
+const emptyFates = (): FateCounts => ({ advanced: 0, rejected: 0, withdrawn: 0, stalled: 0, pending: 0 });
+/** Conversion = advanced ÷ (advanced + rejected + stalled): withdrawn and still-waiting are left out. */
+const conversionOf = (fates: FateCounts) => ratio(fates.advanced, fates.advanced + fates.rejected + fates.stalled);
+
+export type StageRow = { stage: PipelineStage; reached: number; fates: FateCounts; conversion: Ratio | null };
+
+/** One row per pipeline stage: how many reached it and what happened next. Offer has no "next". */
+export function stageConversions(items: readonly AnalyticsItem[], now: Date): StageRow[] {
+  return PIPELINE.map(stage => {
+    const fates = emptyFates();
+    let reached = 0;
+    for (const item of items) {
+      if (!stageTimes(item).has(stage)) continue;
+      reached++;
+      if (stage !== "offer") fates[stageFate(item, stage, now)]++;
+    }
+    return { stage, reached, fates, conversion: stage === "offer" ? null : conversionOf(fates) };
+  });
+}
+
+/** The interview rounds an application went through, in order ("面试（未细分）" when none were recorded). */
+export function interviewRounds(item: AnalyticsItem) {
+  const events = item.timeline.filter(event => event.status === "interview");
+  const rounds: { label: string; at: number }[] = [];
+  for (const event of events) {
+    if (event.detail && !rounds.some(round => round.label === event.detail)) rounds.push({ label: event.detail, at: Date.parse(event.at) });
+  }
+  if (!rounds.length && stageTimes(item).has("interview")) rounds.push({ label: UNSPLIT_INTERVIEW, at: stageTimes(item).get("interview")! });
+  return rounds;
+}
+
+export type RoundRow = { label: string; reached: number; fates: FateCounts; conversion: Ratio };
+
+/** Per interview round: a later round or an offer counts as advancing. Presets first, then the rest by volume. */
+export function interviewRoundRows(items: readonly AnalyticsItem[], now: Date): RoundRow[] {
+  const rows = new Map<string, RoundRow>();
+  for (const item of items) {
+    const rounds = interviewRounds(item);
+    const offer = stageTimes(item).has("offer");
+    rounds.forEach((round, index) => {
+      const row = rows.get(round.label) ?? { label: round.label, reached: 0, fates: emptyFates(), conversion: ratio(0, 0) };
+      row.reached++;
+      row.fates[index < rounds.length - 1 || offer ? "advanced" : stageFate(item, "interview", now, round.at)]++;
+      rows.set(round.label, row);
+    });
+  }
+  const rank = (label: string) => PRESET_ROUNDS.includes(label) ? PRESET_ROUNDS.indexOf(label) : label === UNSPLIT_INTERVIEW ? PRESET_ROUNDS.length : PRESET_ROUNDS.length + 1;
+  return [...rows.values()].map(row => ({ ...row, conversion: conversionOf(row.fates) }))
+    .sort((a, b) => rank(a.label) - rank(b.label) || b.reached - a.reached || a.label.localeCompare(b.label));
+}
+
+const median = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b), mid = Math.floor(sorted.length / 2);
+  return !sorted.length ? null : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+
+/**
+ * Days spent at each stage, from reaching it to the next recorded status change (a new interview
+ * round does not end the interview stage). Applications still at the stage are not counted.
+ */
+export function stageDurations(items: readonly AnalyticsItem[]) {
+  return PIPELINE.filter((stage): stage is OpenStage => stage !== "offer").map(stage => {
+    const days: number[] = [];
+    for (const item of items) {
+      const start = stageTimes(item).get(stage);
+      if (start === undefined) continue;
+      const next = item.timeline.map(event => ({ ...event, time: Date.parse(event.at) }))
+        .find(event => event.time > start && event.status !== stage && event.status !== "saved" && (stage !== "applied" || event.status !== "applied"));
+      if (next) days.push((next.time - start) / DAY);
+    }
+    return { stage, n: days.length, median: median(days), min: days.length ? Math.min(...days) : null, max: days.length ? Math.max(...days) : null, small: days.length < SMALL_SAMPLE };
+  });
+}
+
+/**
+ * Cumulative reply rate N days after applying, per application week (New York Monday). A point
+ * only counts applications at least N days old, so recent weeks don't drag the curve down.
+ * Withdrawn applications without a reply are left out.
+ */
+export function responseCurves(items: readonly AnalyticsItem[], now: Date, { maxDay = 28, weeks = 6 } = {}) {
+  const usable = items.filter(item => item.outcome !== "withdrawn" || item.firstResponseDays !== null);
+  const curve = (group: readonly AnalyticsItem[]) => {
+    const points: (Ratio & { day: number })[] = [];
+    for (let day = 0; day <= maxDay; day++) {
+      const eligible = group.filter(item => now.getTime() - Date.parse(item.appliedAt) >= day * DAY);
+      if (!eligible.length) break;
+      points.push({ day, ...ratio(eligible.filter(item => item.firstResponseDays !== null && item.firstResponseDays <= day).length, eligible.length) });
+    }
+    return points;
+  };
+  const cohorts = new Map<number, AnalyticsItem[]>();
+  for (const item of usable) {
+    const week = monday(new Date(item.appliedAt));
+    cohorts.set(week, [...cohorts.get(week) ?? [], item]);
+  }
+  const recent = [...cohorts.entries()].sort((a, b) => a[0] - b[0]).slice(-weeks);
+  return {
+    maxDay,
+    all: curve(usable),
+    cohorts: recent.map(([week, group]) => ({ week: new Date(week).toISOString().slice(0, 10), size: group.length, points: curve(group) })),
+  };
+}
+
+export const MATCH_GROUPS = [
+  { key: "low", label: "<40", min: 0, max: 40 },
+  { key: "mid", label: "40–70", min: 40, max: 70 },
+  { key: "high", label: "≥70", min: 70, max: 101 },
+  { key: "unknown", label: "无法计算", min: NaN, max: NaN },
+] as const;
+export type MatchGroup = typeof MATCH_GROUPS[number]["key"];
+export function matchGroup(item: AnalyticsItem): MatchGroup {
+  const score = item.matchScore;
+  return score === null ? "unknown" : MATCH_GROUPS.find(group => score >= group.min && score < group.max)?.key ?? "high";
+}
+
+/** Reply and interview rates by match score at apply time (mature applications only). */
+export function matchOutcomes(items: readonly AnalyticsItem[]) {
+  return MATCH_GROUPS.map(group => {
+    const members = items.filter(item => matchGroup(item) === group.key);
+    const { replied, mature } = responseCounts(members);
+    const interviewed = members.filter(item => item.outcome === "interview" || item.outcome === "offer").length;
+    return { ...group, items: members, replied: ratio(replied, mature), interviewed: ratio(interviewed, mature) };
+  });
 }

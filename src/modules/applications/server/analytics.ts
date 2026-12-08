@@ -1,12 +1,12 @@
 import { readApplicationResume, type ApplicationStatus } from "../domain/types";
 import { careerLevels, jobCategories, readAnalysis, type CareerLevel, type JobCategory } from "@/modules/screening/domain/classification";
 import { assessUsSponsorship } from "@/modules/screening/domain/sponsorship";
-import { normalizeTechnologies } from "@/shared/lib/tech-tags";
+import { jdSkillNames, skillMatch } from "@/modules/screening/domain/match";
 
 export const GHOST_DAYS = 21;
 const DAY = 86_400_000;
 
-export type AnalyticsOutcome = "offer" | "interview" | "screening" | "rejected" | "withdrawn" | "waiting" | "ghosted";
+export type AnalyticsOutcome = "offer" | "interview" | "oa" | "screening" | "rejected" | "withdrawn" | "waiting" | "ghosted";
 export type AnalyticsItem = {
   id: number;
   company: string;
@@ -16,6 +16,8 @@ export type AnalyticsItem = {
   rejectedAfterProgress: boolean;
   firstResponseDays: number | null;
   coverage: number | null;
+  /** Skill match (0–100) of the resume snapshot against the JD snapshot, both as of applying. */
+  matchScore: number | null;
   jdSkills: string[];
   matchedSkills: string[];
   missingSkills: string[];
@@ -25,6 +27,9 @@ export type AnalyticsItem = {
   careerLevel: CareerLevel | null;
   visa: "available" | "unavailable" | "unclear" | null;
   applyLagDays: number | null;
+  status: ApplicationStatus;
+  /** Every recorded status change in time order (interview rounds in `detail`). */
+  timeline: { status: ApplicationStatus; at: string; detail: string | null }[];
 };
 
 export type ApplicationAnalytics = {
@@ -34,12 +39,14 @@ export type ApplicationAnalytics = {
   items: AnalyticsItem[];
 };
 
-type AnalyticsEvent = [status: ApplicationStatus, reachedAt: string];
+type AnalyticsEvent = [status: ApplicationStatus, reachedAt: string, detail?: string | null];
 type AnalyticsRow = {
   id: number;
   company: string;
   title: string;
   status: ApplicationStatus;
+  status_at?: string;
+  stage_detail?: string | null;
   applied_at: string | null;
   created_at: string;
   location: string;
@@ -50,7 +57,7 @@ type AnalyticsRow = {
   events: AnalyticsEvent[];
 };
 
-const responses = new Set<ApplicationStatus>(["screening", "interview", "offer", "accepted", "rejected"]);
+const responses = new Set<ApplicationStatus>(["screening", "oa", "interview", "offer", "accepted", "rejected"]);
 const submitted = new Set<ApplicationStatus>(["applied", ...responses]);
 
 function earliest(events: AnalyticsEvent[], matches: (status: ApplicationStatus) => boolean) {
@@ -77,7 +84,7 @@ export function buildAnalyticsItem(row: AnalyticsRow, now: Date): AnalyticsItem 
   if (applied === undefined) return null;
 
   const progress = stages.has("offer") || stages.has("accepted") ? "offer"
-    : stages.has("interview") ? "interview" : stages.has("screening") ? "screening" : null;
+    : stages.has("interview") ? "interview" : stages.has("oa") ? "oa" : stages.has("screening") ? "screening" : null;
   const rejected = stages.has("rejected");
   const outcome = progress ?? (rejected ? "rejected" : row.status === "withdrawn" ? "withdrawn"
     : now.getTime() - applied >= GHOST_DAYS * DAY ? "ghosted" : "waiting");
@@ -97,31 +104,36 @@ export function buildAnalyticsItem(row: AnalyticsRow, now: Date): AnalyticsItem 
     : null;
 
   const resume = readApplicationResume(row.resume_snapshot);
-  const jdSkills = normalizeTechnologies(Array.isArray(analysis?.techStack) ? analysis.techStack.map(skill => skill?.name) : []);
-  const resumeSkills = new Set(normalizeTechnologies(resume?.tech_stack ?? []));
-  const matchedSkills = jdSkills.filter(skill => resumeSkills.has(skill));
-  const missingSkills = jdSkills.filter(skill => !resumeSkills.has(skill));
+  const match = skillMatch(jdSkillNames(analysis?.techStack), resume?.tech_stack ?? []);
+  const matchedSkills = match?.matched ?? [];
+  const missingSkills = match?.missing ?? [];
+  const jdSkills = [...matchedSkills, ...missingSkills];
+  const timeline = row.events.flatMap(([status, at, detail], order) => Number.isFinite(Date.parse(at)) ? [{ status, at, detail: detail ?? null, order }] : [])
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.order - b.order).map(({ order: _order, ...event }) => event);
+  if (!timeline.length && row.status_at) timeline.push({ status: row.status, at: row.status_at, detail: row.stage_detail ?? null });
   return {
     id: row.id, company: row.company, title: row.title, appliedAt: new Date(applied).toISOString(),
     outcome, rejectedAfterProgress: !!progress && rejected,
     firstResponseDays: Number.isFinite(firstResponse) ? Math.max(0, (firstResponse - applied) / DAY) : null,
-    coverage: resume && jdSkills.length ? matchedSkills.length / jdSkills.length : null,
+    coverage: resume && match ? matchedSkills.length / jdSkills.length : null,
+    matchScore: resume && match ? match.score : null,
     jdSkills, matchedSkills, missingSkills,
     resume: resume ? { id: resume.id, name: resume.name, version: resume.version } : null,
     countries, categories, careerLevel, visa,
     applyLagDays: Number.isFinite(firstSeen) ? (applied - firstSeen) / DAY : null,
+    status: row.status, timeline,
   };
 }
 
 export async function applicationAnalytics(db: D1Database, now = new Date()): Promise<ApplicationAnalytics> {
-  const { results } = await db.prepare(`SELECT a.id,a.company,a.title,a.status,a.applied_at,a.created_at,a.location,a.description,
+  const { results } = await db.prepare(`SELECT a.id,a.company,a.title,a.status,a.status_at,a.stage_detail,a.applied_at,a.created_at,a.location,a.description,
     a.resume_snapshot,a.ai_analysis,COALESCE(d.first_seen_at,j.first_seen_at) first_seen_at,h.events
     FROM applications a
     LEFT JOIN job_discoveries d ON d.identity='fingerprint:'||a.job_key
     LEFT JOIN jobs j ON j.canonical_url=a.canonical_url
     LEFT JOIN (
-      SELECT application_id,json_group_array(json_array(status,reached_at)) events
-      FROM application_events GROUP BY application_id
+      SELECT application_id,json_group_array(json_array(status,reached_at,detail)) events
+      FROM (SELECT * FROM application_events ORDER BY id) GROUP BY application_id
     ) h ON h.application_id=a.id
     ORDER BY a.updated_at DESC,a.id DESC`).all<Omit<AnalyticsRow, "events"> & { events: string | null }>();
   const items = results.map(row => buildAnalyticsItem({ ...row, events: row.events ? JSON.parse(row.events) as AnalyticsEvent[] : [] }, now))
@@ -129,7 +141,7 @@ export async function applicationAnalytics(db: D1Database, now = new Date()): Pr
   return { generatedAt: now.toISOString(), ghostDays: GHOST_DAYS, tracked: results.length, items };
 }
 
-const RESPONDED = new Set<AnalyticsOutcome>(["screening", "interview", "offer", "rejected"]);
+const RESPONDED = new Set<AnalyticsOutcome>(["screening", "oa", "interview", "offer", "rejected"]);
 export type ResumeUsage = { resumeId: number; applied: number; responded: number; matured: number; lastAppliedAt: string };
 
 /** Per library resume: submitted applications and replies, using the same outcomes as the analytics page. */

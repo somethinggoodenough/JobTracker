@@ -12,8 +12,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json() as { jobId?: unknown };
-    const result = await createApplication(getD1(), positiveId(body?.jobId));
+    const body = await request.json() as { jobId?: unknown; resumeId?: unknown };
+    const resumeId = body?.resumeId == null ? null : positiveId(body.resumeId);
+    const result = await createApplication(getD1(), positiveId(body?.jobId), resumeId);
     return Response.json(result, { status: result.created ? 201 : 200, headers: NO_STORE });
   } catch (error) { return applicationError(error); }
 }

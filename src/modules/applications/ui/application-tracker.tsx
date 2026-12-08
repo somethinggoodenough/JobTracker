@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowUpRight, Check, FileText, Plus, Search, Trash2, X } from "lucide-react";
+import { InterviewRoundField, stageLabel } from "./interview-round";
 import { applicationStatuses, type ApplicationEvent, type ApplicationRecord, type ApplicationStatus } from "@/modules/applications/domain/types";
 import { ClassificationTags, JobAnalysisPanel } from "@/modules/screening/ui/job-classification";
 import ApplicationResumePicker, { type ResumeSelection } from "./application-resume-picker";
@@ -70,7 +71,7 @@ function ApplicationList({ refreshKey, onOpen }: { refreshKey: number; onOpen: (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm text-radar-muted"><span>{t("共 {0} 条申请记录 · 第 {1} / {2} 页", pages.total, pages.page, pages.totalPages)}</span><span className="text-xs">{t("每页 50 条 · 按最近修改排序")}</span></div>
     {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{t(error)}</p>}
     {loading ? <div className="h-44 animate-pulse rounded-2xl bg-white" /> : records.length ? <div className="grid gap-3 lg:grid-cols-2">{records.map(record => <button key={record.id} onClick={() => onOpen(record.id)} className="job-card w-full text-left">
-      <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-radar-muted">{record.company}</p><h2 className="mt-1 font-semibold">{record.title}</h2><p className="mt-2 text-xs text-radar-muted">{record.location}</p></div><span className="shrink-0 rounded-full bg-radar-soft px-3 py-1 text-xs text-radar-strong">{t(applicationStatuses[record.status])}</span></div>
+      <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-radar-muted">{record.company}</p><h2 className="mt-1 font-semibold">{record.title}</h2><p className="mt-2 text-xs text-radar-muted">{record.location}</p></div><span className="shrink-0 rounded-full bg-radar-soft px-3 py-1 text-xs text-radar-strong">{stageLabel(t, applicationStatuses[record.status], record.stage_detail)}</span></div>
       <dl className="mt-5 grid gap-2 text-xs text-radar-muted"><div><dt className="inline">{t("申请时间：")}</dt><dd className="inline">{dateLabel(locale, t, record.applied_at)}</dd></div><div><dt className="inline">{t("状态达到时间：")}</dt><dd className="inline">{dateLabel(locale, t, record.status_at)}</dd></div><div className="truncate"><dt className="inline">{t("申请邮箱：")}</dt><dd className="inline">{record.email || t("尚未填写")}</dd></div><div className="truncate"><dt className="inline">{t("所用简历：")}</dt><dd className="inline">{record.resume_snapshot ? `${record.resume_snapshot.name} · v${record.resume_snapshot.version}` : record.resume || t("尚未填写")}</dd></div></dl>
       <p className="mt-4 flex items-center gap-1 text-xs font-medium text-radar-strong">{t("编辑资料与状态时间线")} <ArrowUpRight size={14} /></p>
     </button>)}</div> : !error && <div className="rounded-2xl border border-dashed border-radar-border bg-white/60 px-6 py-16 text-center"><FileText className="mx-auto text-radar-muted" size={32} /><h2 className="mt-4 text-xl font-semibold">{search || status ? t("没有符合条件的申请记录") : t("从第一个申请开始")}</h2><p className="mt-3 text-sm text-radar-muted">{search || status ? t("试试其他搜索词或状态。") : t("去全部职位点击「＋」，再填写你使用的简历和申请信息。")}</p></div>}
@@ -84,13 +85,14 @@ export function ApplicationEditor({ id, onClose, onChanged }: { id: number; onCl
   const [resume, setResume] = useState(""), [email, setEmail] = useState(""), [appliedAt, setAppliedAt] = useState("");
   const [resumeSelection, setResumeSelection] = useState<ResumeSelection | null>(null), [resumeChanged, setResumeChanged] = useState(false);
   const [status, setStatus] = useState<ApplicationStatus>("saved"), [statusAt, setStatusAt] = useState("");
+  const [stageDetail, setStageDetail] = useState("");
   const [saving, setSaving] = useState(false), [loading, setLoading] = useState(true), [error, setError] = useState(""), [saved, setSaved] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   function populate(data: { application: ApplicationRecord; history: ApplicationEvent[] }) {
     const app = data.application;
     setRecord(app); setHistory(data.history); setResume(app.resume); setEmail(app.email);
     setResumeSelection(app.resume_snapshot); setResumeChanged(false);
-    setAppliedAt(localInput(app.applied_at)); setStatus(app.status); setStatusAt(localInput(app.status_at));
+    setAppliedAt(localInput(app.applied_at)); setStatus(app.status); setStatusAt(localInput(app.status_at)); setStageDetail(app.stage_detail ?? "");
   }
   useEffect(() => {
     const controller = new AbortController();
@@ -112,6 +114,7 @@ export function ApplicationEditor({ id, onClose, onChanged }: { id: number; onCl
     setSaving(true); setError(""); setSaved(false);
     try {
       const response = await fetch(`/api/applications/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume, email, applied_at: toTimestamp(appliedAt, record.applied_at), status, status_at: toTimestamp(statusAt, record.status_at), version: record.version,
+        stage_detail: status === "interview" ? stageDetail || null : null,
         ...(resumeChanged ? { resume_id: resumeSelection?.id ?? null, resume_version: resumeSelection?.version ?? null } : {}) }) });
       const data = await response.json() as DetailResponse; if (!response.ok) throw new Error(data.error || "保存失败");
       populate(data); setSaved(true); onChanged();
@@ -147,11 +150,15 @@ export function ApplicationEditor({ id, onClose, onChanged }: { id: number; onCl
         <label className="block text-sm font-medium">{t("申请使用的邮箱")}<input className="source-input mt-2 w-full font-normal" type="email" maxLength={254} value={email} onChange={e => setEmail(e.target.value)} placeholder="your.name@example.com" /></label>
         <p className="text-xs text-radar-subtle">{t("以下时间按本机时区（")}{Intl.DateTimeFormat().resolvedOptions().timeZone}{t("）填写和显示。")}</p>
         <label className="block text-sm font-medium">{t("申请时间")}<input className="source-input mt-2 w-full font-normal" type="datetime-local" step="1" value={appliedAt} onChange={e => setAppliedAt(e.target.value)} /></label>
-        <div className="grid gap-5 sm:grid-cols-2"><label className="block text-sm font-medium">{t("申请状态")}<select className="source-input mt-2 w-full font-normal" value={status} onChange={e => { const next = e.target.value as ApplicationStatus; setStatus(next); setStatusAt(localInput(new Date().toISOString())); if (next === "applied" && !appliedAt) setAppliedAt(localInput(new Date().toISOString())); }}>{Object.entries(applicationStatuses).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label><label className="block text-sm font-medium">{t("何时达到此状态")}<input className="source-input mt-2 w-full font-normal" required type="datetime-local" step="1" value={statusAt} onChange={e => setStatusAt(e.target.value)} /></label></div>
+        <div className="grid gap-5 sm:grid-cols-2"><label className="block text-sm font-medium">{t("申请状态")}<select className="source-input mt-2 w-full font-normal" value={status} onChange={e => { const next = e.target.value as ApplicationStatus; setStatus(next); setStatusAt(localInput(new Date().toISOString())); if (next === "applied" && !appliedAt) setAppliedAt(localInput(new Date().toISOString())); if (next !== "interview") setStageDetail(""); }}>{Object.entries(applicationStatuses).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label><label className="block text-sm font-medium">{t("何时达到此状态")}<input className="source-input mt-2 w-full font-normal" required type="datetime-local" step="1" value={statusAt} onChange={e => setStatusAt(e.target.value)} /></label></div>
+        {status === "interview" && <div className="text-sm font-medium"><span id="interview-round-label">{t("面试轮次")}</span>
+          <InterviewRoundField key={`${record?.id}:${record?.version}`} label={t("面试轮次")} className="mt-2" value={stageDetail}
+            onChange={value => { setStageDetail(value); setStatusAt(localInput(new Date().toISOString())); }} />
+          <p className="mt-1 text-xs font-normal text-radar-subtle">{t("更换轮次会在时间线上新增一条记录，时间默认为现在。")}</p></div>}
         <p className="text-xs leading-5 text-radar-subtle">{t("修改状态后点击保存，会追加一条状态记录。只修正当前状态的时间时，会更新最后一条记录的时间。")}</p>
         <div className="flex flex-wrap items-center gap-3"><button disabled={saving} className="sync-button"><Check size={16} />{saving ? t("正在保存…") : t("保存申请资料")}</button>{saved && <span role="status" className="text-sm text-radar-accent-ink">{t("已保存")}</span>}<button type="button" disabled={saving} onClick={remove} className="ml-auto flex items-center gap-1 text-xs text-[#985c50]"><Trash2 size={14} />{t("移除跟踪")}</button></div>
       </fieldset></form>
-      <section className="mt-9 border-t border-radar-line pt-6"><h3 className="font-semibold">{t("状态时间线")}</h3><ol className="mt-5 space-y-4 border-l-2 border-radar-border pl-5">{history.map(event => <li key={event.id}><strong className="text-sm font-medium">{t(applicationStatuses[event.status])}</strong><p className="mt-1 text-xs text-radar-muted">{dateLabel(locale, t, event.reached_at)}</p></li>)}</ol></section>
+      <section className="mt-9 border-t border-radar-line pt-6"><h3 className="font-semibold">{t("状态时间线")}</h3><ol className="mt-5 space-y-4 border-l-2 border-radar-border pl-5">{history.map(event => <li key={event.id}><strong className="text-sm font-medium">{event.status === "interview" && !event.detail && history.some(item => item.detail) ? t("面试（未细分）") : stageLabel(t, applicationStatuses[event.status], event.detail)}</strong><p className="mt-1 text-xs text-radar-muted">{dateLabel(locale, t, event.reached_at)}</p></li>)}</ol></section>
       <details className="mt-8 rounded-xl border border-radar-line p-4"><summary className="cursor-pointer text-sm font-medium">{t("保存的职位描述（JD）")}</summary><p className="mt-2 text-xs text-radar-subtle">{t("来源：{0} · 加入于 {1}", record.source_name, dateLabel(locale, t, record.created_at))}</p><JobAnalysisPanel analysis={record.classification} /><div className="mt-4 whitespace-pre-wrap text-sm leading-7 text-radar-body">{record.description || t("该职位未提供 JD，请查看原职位页面。")}</div></details>
     </>}
   </section></div>;

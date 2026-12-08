@@ -141,6 +141,13 @@
       "when": 1796685147796,
       "tag": "0019_search_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796720486616,
+      "tag": "0020_application_stage_detail",
+      "breakpoints": true
     }
   ]
 }

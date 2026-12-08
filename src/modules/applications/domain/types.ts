@@ -1,9 +1,12 @@
 import type { JobAnalysis } from "@/modules/screening/domain/classification";
 export const applicationStatuses = {
-  saved: "待申请", applied: "已申请", screening: "筛选中", interview: "面试中",
+  saved: "待申请", applied: "已申请", screening: "筛选中", oa: "笔试 / OA", interview: "面试中",
   offer: "收到 Offer", accepted: "已接受 Offer", rejected: "已拒绝", withdrawn: "已撤回",
 } as const;
 export type ApplicationStatus = keyof typeof applicationStatuses;
+/** Suggested interview rounds; any other short text is allowed too. */
+export const INTERVIEW_ROUNDS = ["一面", "二面", "三面", "终面"] as const;
+export const STAGE_DETAIL_MAX = 40;
 export type ApplicationResumeSnapshot = {
   id: number; name: string; target_role: string; created_at: string; version: number;
   tech_stack: string[]; pdf_name: string | null; selected_at: string;
@@ -13,10 +16,10 @@ export type ApplicationRecord = {
   canonical_url: string; apply_url: string | null; description: string; source_name: string;
   resume: string; email: string; applied_at: string | null; status: ApplicationStatus;
   resume_id: number | null; resume_snapshot: ApplicationResumeSnapshot | null;
-  status_at: string; version: number; created_at: string; updated_at: string;
+  status_at: string; stage_detail: string | null; version: number; created_at: string; updated_at: string;
   classification: JobAnalysis | null;
 };
-export type ApplicationEvent = { id: number; status: ApplicationStatus; reached_at: string; recorded_at: string };
+export type ApplicationEvent = { id: number; status: ApplicationStatus; detail: string | null; reached_at: string; recorded_at: string };
 
 export function isApplicationStatus(value: unknown): value is ApplicationStatus {
   return typeof value === "string" && Object.hasOwn(applicationStatuses, value);
@@ -56,6 +59,26 @@ function timestamp(value: unknown, optional = false): string | null {
   return new Date(value).toISOString();
 }
 
+/**
+ * `stage_detail` (interview round): absent = keep the current round while the status stays
+ * the same; null or "" = none. Only interviews have a round.
+ */
+function stageDetail(body: Record<string, unknown>): { changed: boolean; value: string | null } {
+  if (!Object.hasOwn(body, "stage_detail")) return { changed: false, value: null };
+  const value = body.stage_detail;
+  if (value !== null && (typeof value !== "string" || value.trim().length > STAGE_DETAIL_MAX)) throw new ApplicationInputError(`面试轮次最多 ${STAGE_DETAIL_MAX} 字`);
+  const text = typeof value === "string" ? value.trim().replace(/s+/g, " ") : "";
+  if (text && body.status !== "interview") throw new ApplicationInputError("只有面试中的申请可以填写面试轮次");
+  return { changed: true, value: text || null };
+}
+
+/** The round stored after an update: kept while the status stays interview, cleared otherwise. */
+export function nextStageDetail(previous: { status: ApplicationStatus; stage_detail: string | null }, status: ApplicationStatus, input: { changed: boolean; value: string | null }) {
+  if (status !== "interview") return null;
+  if (input.changed) return input.value;
+  return previous.status === "interview" ? previous.stage_detail : null;
+}
+
 export function applicationInput(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new ApplicationInputError("无效的申请资料");
   const body = value as Record<string, unknown>;
@@ -69,6 +92,6 @@ export function applicationInput(value: unknown) {
   const resumeId = changed && body.resume_id !== null ? positiveId(body.resume_id) : null;
   const resumeVersion = resumeId === null ? null : positiveId(body.resume_version);
   return { resume: body.resume.trim(), email: body.email.trim(), status: body.status,
-    resumeChoice: { changed, id: resumeId, version: resumeVersion },
+    resumeChoice: { changed, id: resumeId, version: resumeVersion }, stageDetail: stageDetail(body),
     appliedAt: timestamp(body.applied_at, true), statusAt: timestamp(body.status_at)!, version: positiveId(body.version) };
 }

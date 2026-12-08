@@ -6,7 +6,7 @@ import { ClassificationTags, JobAnalysisPanel } from "@/modules/screening/ui/job
 import { useLanguage } from "@/shared/i18n/language-provider";
 import { hiddenReasons, type HiddenReason } from "@/modules/jobs/domain/marks";
 import type { Job } from "@/modules/jobs/ui/types";
-import { FreshnessBadge, Tag } from "@/modules/jobs/ui/job-card";
+import { FreshnessBadge, MatchBadge, Tag } from "@/modules/jobs/ui/job-card";
 
 export type JobActions = {
   onAdd: () => void;
@@ -27,7 +27,7 @@ export function JobDetailContent({ job, actions, now }: { job: Job; actions: Job
       <a href={job.apply_url || job.canonical_url} target="_blank" rel="noreferrer" className="sync-button">{t("前往申请")} <ArrowUpRight size={16} /></a>
       <button type="button" onClick={actions.onAdd} disabled={actions.adding} className="icon-button">
         {actions.adding ? <RefreshCw size={15} className="animate-spin" /> : job.application_id ? <Check size={15} /> : <Plus size={15} />}
-        {job.application_id ? t("编辑申请记录") : t("加入申请")}
+        {job.application_id ? t("编辑申请记录") : job.match ? t("用推荐简历加入申请") : t("加入申请")}
       </button>
       {job.hidden_at
         ? <button type="button" onClick={actions.onUnhide} className="icon-button"><Undo2 size={15} />{t("取消隐藏")}</button>
@@ -43,6 +43,13 @@ export function JobDetailContent({ job, actions, now }: { job: Job; actions: Job
     <ClassificationTags analysis={job.classification} />
     <FreshnessBadge job={job} now={now} />
     <div className="mt-5 flex flex-wrap gap-2"><Tag icon={<MapPin />} text={job.location === "未注明" ? t("未注明") : job.location} />{job.workplace_type && <Tag text={job.workplace_type} />}{job.employment_type && <Tag text={job.employment_type} />}{job.department && <Tag text={job.department} />}{job.salary && <Tag text={job.salary} />}</div>
+    {job.match && <section aria-label={t("简历匹配")} className="mt-5 rounded-2xl border border-radar-line p-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{t("简历匹配")}</h3><MatchBadge score={job.match.score} /></div>
+      <p className="mt-2 text-radar-muted">{t("推荐简历：{0} v{1}", job.match.resume.name, job.match.resume.version)}</p>
+      {job.match.matched.length > 0 && <p className="mt-2"><span className="text-radar-subtle">{t("已命中")}：</span>{job.match.matched.join("、")}</p>}
+      {job.match.missing.length > 0 && <p className="mt-1"><span className="text-radar-subtle">{t("缺少")}：</span>{job.match.missing.join("、")}</p>}
+      {!job.application_id && <p className="mt-2 text-xs text-radar-subtle">{t("加入申请时会默认选中这份简历，之后可以在申请记录中更换。")}</p>}
+    </section>}
     <JobAnalysisPanel analysis={job.classification} />
     <div className="my-6 h-px bg-radar-line" />
     <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">{t("职位描述")}</h3><span className="text-xs text-radar-subtle">{job.publication_verified ? t("发布于 ") : t("发布日期未知 · 首次发现于 ")}{new Date(job.publication_verified ? job.posted_at : job.first_seen_at).toLocaleDateString(locale)}</span></div>
