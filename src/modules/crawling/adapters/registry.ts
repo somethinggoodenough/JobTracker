@@ -5,6 +5,7 @@
 import type { Adapter } from "./types";
 import { adapter as mihoyo } from "./company/mihoyo";
 import { adapter as githubJobs } from "./community/github-jobs";
+import { adapter as a16z } from "./community/a16z";
 import { adapter as greenhouse } from "./ats/greenhouse";
 import { adapter as lever } from "./ats/lever";
 import { adapter as ashby } from "./ats/ashby";
@@ -52,7 +53,7 @@ import { adapter as bossCampus } from "./company/boss-campus";
 
 export const adapters = [
   // URL detection (order matters): canonicalized boards, then host matches.
-  mihoyo, githubJobs, greenhouse, lever, ashby, workday, workable,
+  mihoyo, githubJobs, a16z, greenhouse, lever, ashby, workday, workable,
   feishu, beisen, moka, shlab, huawei, kuaishouCampus, beisenPb, gem, tiktok,
   // Generic fallbacks.
   auto, jsonld,

@@ -7,6 +7,7 @@ export const messages: Record<string, string> = {
   "华为校园": "Huawei campus recruiting",
   "潞晨官网": "HPC-AI Tech careers",
   "GitHub / Simplify 职位列表": "GitHub / Simplify job lists",
+  "a16z 投资组合职位": "a16z portfolio jobs",
   "北森 / Zhiye": "Beisen / Zhiye",
   "Salesforce 专用": "Salesforce Careers",
   "Dify 专用": "Dify Careers",

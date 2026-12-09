@@ -11,6 +11,7 @@
 - Workable company career sites（含完整 JD）
 - 含 Schema.org `JobPosting` JSON-LD 的通用招聘网页
 - SimplifyJobs / Pitt CSC 实习与 SimplifyJobs / Coder Quad New Grad 的公开 GitHub JSON 列表
+- a16z 投资组合职位板（jobs.a16z.com）
 
 ### Simplify 与 GitHub 职位列表
 
@@ -21,6 +22,12 @@
 来源页可粘贴这两个仓库根链接、GitHub `blob/.../listings.json`、`raw.githubusercontent.com` JSON 链接，或 Simplify 的 `Top-Summer-Internships-YYYY` 列表链接。其他仓库需提供兼容 Simplify 字段的 JSON 文件；尚未支持任意 README Markdown 表格。年份变化后应更新到仍维护的实习仓库。
 
 `npm run verify:community` 会将以上两个来源添加到本地并逐一验证，通过后启用；不调用 DeepSeek，也不写入正式职位。验证结果保存在 `outputs/community-source-verification.json`，之后正常手动或每小时同步时才进入岗位筛选。无需重新导入全部公司来源。
+
+### a16z 投资组合职位板
+
+`src/modules/crawling/adapters/community/a16z.ts` 读取 [jobs.a16z.com](https://jobs.a16z.com/jobs)。这是 a16z 投资组合里各家公司职位的汇总，所以每个职位的公司名取自职位本身（如 Base Power、OpenAI），不会显示为 “a16z”。列表页在 Next.js 页面数据里内嵌了最新一页（25 条，按发布时间倒序）的结构化职位，含公司名、地点、发布时间和公司自己的 ATS 申请链接；完整 JD 从每个职位在 a16z 板上的详情页（“About the role” 一节）读取。`canonicalUrl` 用公司 ATS 上的职位地址，便于和公司自己的来源去重。
+
+限制：后续页面由浏览器端加载，URL 参数（`page`、`roles`）不会改变服务器返回的结果，所以每次只能读到最新 25 条；如果当天发布的职位超过 25 条，同步记录会给出提示。详情页偶尔限流（HTTP 503），失败的职位只跳过该条，不缓存，下次同步重试。旧的来源记录保存为 `auto`，抓取时按网址自动改用本适配器，无需迁移。
 
 ### 公司专用适配器
 

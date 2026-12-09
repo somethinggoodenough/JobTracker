@@ -1,5 +1,6 @@
 {
  "ids": [
+  "a16z",
   "alibaba",
   "amazon",
   "antgroup",
@@ -445,7 +446,7 @@
    "fetchUrl": "https://job.xiaohongshu.com/social/position"
   },
   "https://jobs.a16z.com/jobs": {
-   "adapter": "auto",
+   "adapter": "a16z",
    "fetchUrl": "https://jobs.a16z.com/jobs"
   },
   "https://jobs.accel.com/jobs": {
