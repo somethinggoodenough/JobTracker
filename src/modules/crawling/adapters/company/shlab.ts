@@ -19,7 +19,9 @@ export async function shlab(source: SourceRecord): Promise<JobRecord[]> {
     for (const j of rows) if (select.accept(null, j.id)) jobs.push({
       ...record(source, j.id, j.title, new URL(`/joinus/detail/${j.id}?mode=${mode}`, source.url).href,
         jd(j.description, j.requirement), [j.address?.country?.name?.zh_cn, j.address?.city?.name?.zh_cn].filter(Boolean).join(" · ")),
-      employmentType: clean(j.job_recruitment_type?.name?.zh_cn), department: clean(j.job_department?.name),
+      // Names are bilingual objects ({ zh_cn, en_us }); an older shape used a plain string.
+      employmentType: clean(j.job_recruitment_type?.name?.zh_cn),
+      department: clean(typeof j.job_department?.name === "object" ? j.job_department.name?.zh_cn || j.job_department.name?.en_us : j.job_department?.name),
     });
     if (!data.data.has_more || !rows.length) { completePostingScan(); return jobs; }
     if (select.stop(rows.map(() => null))) return jobs;

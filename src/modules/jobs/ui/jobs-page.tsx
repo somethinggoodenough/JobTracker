@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Database, Globe2, Keyboard, Layers3, MapPin, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { Building2, Database, Keyboard, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 import { useLanguage } from "@/shared/i18n/language-provider";
 import { relativeTime } from "@/shared/i18n/relative-time";
 import { PaginationControls, type Pages } from "@/shared/ui/pagination-controls";
@@ -10,18 +10,21 @@ import { Drawer } from "@/shared/ui/drawer";
 import { useApi, sendJson } from "@/shared/ui/use-api";
 import { useMediaQuery } from "@/shared/ui/use-media-query";
 import type { TechTag } from "@/shared/lib/tech-tags";
-import { careerLevels, jobCategories } from "@/modules/screening/domain/classification";
 import type { HiddenReason } from "@/modules/jobs/domain/marks";
 import DailyFortuneCard from "./daily-fortune-card";
 import { EmptyState, LoadingCards } from "./jobs-page-parts";
 import { JobCard } from "./job-card";
 import { JobDetailContent } from "./job-detail";
-import { activeFilterCount, defaultFilters, filtersToApi, filtersToParams, type JobFilters } from "./filters";
+import { activeFilterCount, emptyFilters, filtersToApi, filtersToParams, type JobFilters } from "./filters";
+import { ALL_VIEW, type JobView } from "@/modules/jobs/domain/view";
+import { ScopeBar, ScopeFields } from "./scope-filters";
 import type { Job, Run, Stats } from "./types";
 
 export type JobsPageProps = {
   /** Filters parsed from the URL on the server, so the first render already matches. */
   initialFilters: JobFilters;
+  /** The saved default view: applied when the page opens without view parameters, and by "clear all". */
+  defaultView: JobView;
   initialJobId: number | null;
   sourceCount: number;
   /** Changes when shared data changed (sync finished, sources edited); triggers a reload. */
@@ -37,10 +40,12 @@ type JobsResponse = { jobs: Job[]; resumeCount: number; stats: Stats; latestRun:
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /** Discover: filters | job list | job detail. */
-export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersion, onSync, onAddSource, notify, openApplication, onApplicationAdded }: JobsPageProps) {
+export function JobsPage({ initialFilters, defaultView: initialDefaultView, initialJobId, sourceCount, dataVersion, onSync, onAddSource, notify, openApplication, onApplicationAdded }: JobsPageProps) {
   const { t } = useLanguage();
   const wide = useMediaQuery("(min-width: 1280px)");
   const [filters, setFilters] = useState(initialFilters);
+  const [defaultView, setDefaultView] = useState(initialDefaultView);
+  const [savingView, setSavingView] = useState(false);
   const [draft, setDraft] = useState({ q: initialFilters.q, location: initialFilters.location });
   const [selectedId, setSelectedId] = useState<number | null>(initialJobId);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -59,13 +64,13 @@ export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersio
 
   // Keep the address bar in step (shareable, survives reload).
   useEffect(() => {
-    const params = filtersToParams(filters);
+    const params = filtersToParams(filters, defaultView);
     if (selectedId) params.set("job", String(selectedId));
     const query = params.toString();
     // Only touch history when the URL really changes: the client router reacts to replaceState.
     if (query === window.location.search.slice(1)) return;
     window.history.replaceState(window.history.state, "", query ? `?${query}` : window.location.pathname);
-  }, [filters, selectedId]);
+  }, [filters, selectedId, defaultView]);
 
   // Debounce the two free-text inputs.
   useEffect(() => {
@@ -162,20 +167,27 @@ export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersio
     ...(filters.location ? [{ label: t("地点：{0}", filters.location), clear: () => { setDraft(d => ({ ...d, location: "" })); update({ location: "" }); } }] : []),
     ...(filters.type ? [{ label: t(filters.type === "Remote" ? "远程" : filters.type === "Full-time" ? "全职" : "兼职"), clear: () => update({ type: "" }) }] : []),
     ...(filters.companyCountry ? [{ label: filters.companyCountry === "CN" ? t("中国公司") : t("美国公司"), clear: () => update({ companyCountry: "" }) }] : []),
-    ...(filters.category ? [{ label: jobCategories[filters.category as keyof typeof jobCategories] ?? filters.category, clear: () => update({ category: "" }) }] : []),
-    ...(filters.level ? [{ label: t(careerLevels[filters.level as keyof typeof careerLevels] ?? filters.level), clear: () => update({ level: "" }) }] : []),
     ...(filters.baseline ? [{ label: t("包含存量"), clear: () => update({ baseline: false }) }] : []),
     ...(filters.unseen ? [{ label: t("只看未读"), clear: () => update({ unseen: false }) }] : []),
     ...(filters.hidden !== "exclude" ? [{ label: filters.hidden === "only" ? t("只看已隐藏") : t("包含已隐藏"), clear: () => update({ hidden: "exclude" }) }] : []),
   ];
-  const clearAll = () => { setDraft({ q: "", location: "" }); setFilters(previous => ({ ...defaultFilters, sort: previous.sort })); };
+  const clearAll = () => { setDraft({ q: "", location: "" }); setFilters(previous => ({ ...emptyFilters(defaultView), sort: previous.sort })); };
+  const filterCount = activeFilterCount(filters, defaultView);
+  async function saveDefaultView() {
+    setSavingView(true);
+    try {
+      const result = await sendJson<{ view: JobView }>("/api/jobs/view", "PUT", filters.view);
+      setDefaultView(result.view);
+      notify("已保存为默认范围，下次打开首页时使用");
+    } catch (failure) { notify(failure instanceof Error ? failure.message : "保存默认范围失败"); }
+    finally { setSavingView(false); }
+  }
 
   const filterPanel = <div className="space-y-3">
     <label className="filter-field"><Search size={16} /><input ref={searchInput} aria-label={t("搜索职位")} value={draft.q} onChange={event => setDraft(d => ({ ...d, q: event.target.value }))} placeholder={t("公司、职位或技能…（/）")} /></label>
     <label className="filter-field"><MapPin size={16} /><input aria-label={t("地点")} value={draft.location} onChange={event => setDraft(d => ({ ...d, location: event.target.value }))} placeholder={t("地点，例如 New York")} /></label>
-    <label className="filter-field"><Layers3 size={16} /><select aria-label={t("岗位分类")} value={filters.category} onChange={event => update({ category: event.target.value })}><option value="">{t("全部岗位分类")}</option>{Object.entries(jobCategories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-    <label className="filter-field"><Sparkles size={16} /><select aria-label={t("职业级别")} value={filters.level} onChange={event => update({ level: event.target.value })}><option value="">{t("全部级别")}</option>{Object.entries(careerLevels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
-    <label className="filter-field"><Globe2 size={16} /><select aria-label={t("公司所属国家")} value={filters.companyCountry} onChange={event => update({ companyCountry: event.target.value })}><option value="">{t("全部公司")}</option><option value="CN">{t("中国公司")}</option><option value="US">{t("美国公司")}</option></select></label>
+    <ScopeFields view={filters.view} onChange={view => update({ view })} />
+    <label className="filter-field"><Building2 size={16} /><select aria-label={t("公司所属国家")} value={filters.companyCountry} onChange={event => update({ companyCountry: event.target.value })}><option value="">{t("全部公司")}</option><option value="CN">{t("中国公司")}</option><option value="US">{t("美国公司")}</option></select></label>
     <label className="filter-field"><Database size={16} /><select aria-label={t("工作方式")} value={filters.type} onChange={event => update({ type: event.target.value })}><option value="">{t("全部方式")}</option><option value="Remote">{t("远程")}</option><option value="Full-time">{t("全职")}</option><option value="Part-time">{t("兼职")}</option></select></label>
     <TagFilter selected={selectedTags} facets={facets} onChange={changeTags} />
     <div className="space-y-2 pt-1 text-sm text-radar-muted">
@@ -196,7 +208,7 @@ export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersio
   return <div className="grid gap-6 xl:grid-cols-[250px_minmax(0,1fr)_minmax(380px,460px)] lg:grid-cols-[250px_minmax(0,1fr)]">
     <aside className="hidden lg:block">
       <div className="sticky top-24 space-y-5">
-        <div className="flex items-center justify-between"><h2 className="font-semibold">{t("筛选")}</h2>{activeFilterCount(filters) > 0 && <button type="button" onClick={clearAll} className="text-xs text-radar-accent-ink hover:underline">{t("清除全部")}</button>}</div>
+        <div className="flex items-center justify-between"><h2 className="font-semibold">{t("筛选")}</h2>{filterCount > 0 && <button type="button" onClick={clearAll} className="text-xs text-radar-accent-ink hover:underline">{t("清除全部")}</button>}</div>
         {filterPanel}
         <DailyFortuneCard />
       </div>
@@ -206,8 +218,10 @@ export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersio
       <h1 className="mb-2 text-2xl font-semibold tracking-tight">{t("发现职位")}</h1>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-radar-muted">{data && t("今日新增 {0} · 当前职位 {1} · 活跃公司 {2} · 上次同步 {3}", data.stats.new_today ?? 0, data.stats.total ?? 0, data.stats.companies ?? 0, relativeTime(t, data.latestRun?.started_at))}</p>
-        <div className="lg:hidden"><button type="button" onClick={() => setShowFilters(true)} className="icon-button flex items-center gap-1.5"><SlidersHorizontal size={15} />{t("筛选")}{activeFilterCount(filters) > 0 && ` (${activeFilterCount(filters)})`}</button></div>
+        <div className="lg:hidden"><button type="button" onClick={() => setShowFilters(true)} className="icon-button flex items-center gap-1.5"><SlidersHorizontal size={15} />{t("筛选")}{filterCount > 0 && ` (${filterCount})`}</button></div>
       </div>
+      <ScopeBar view={filters.view} defaultView={defaultView} saving={savingView} onSave={() => void saveDefaultView()}
+        onRestore={() => update({ view: defaultView })} onShowAll={() => update({ view: ALL_VIEW })} />
       {(chips.length > 0 || filters.tags.length > 0) && <div className="mb-3 flex flex-wrap items-center gap-2">
         {chips.map(chip => <span key={chip.label} className="tag">{chip.label}<button type="button" onClick={chip.clear} aria-label={t("移除筛选 {0}", chip.label)} className="ml-1"><X size={12} /></button></span>)}
         {selectedTags.map(tag => <span key={tag.key} className="tag !border-radar-blue !bg-radar-hover !text-radar-strong">{tag.label}<button type="button" onClick={() => changeTags(selectedTags.filter(item => item.key !== tag.key))} aria-label={t("移除技术栈筛选 {0}", tag.label)} className="ml-1"><X size={12} /></button></span>)}
@@ -237,7 +251,7 @@ export function JobsPage({ initialFilters, initialJobId, sourceCount, dataVersio
     {!wide && <Drawer open={drawerOpen && !!selected} onClose={() => setDrawerOpen(false)} title={selected?.title ?? t("职位详情")}>{detail}</Drawer>}
     <Drawer open={showFilters} onClose={() => setShowFilters(false)} title={t("筛选")} width="max-w-sm">
       {filterPanel}
-      {activeFilterCount(filters) > 0 && <button type="button" onClick={clearAll} className="mt-4 text-sm text-radar-accent-ink hover:underline">{t("清除全部")}</button>}
+      {filterCount > 0 && <button type="button" onClick={clearAll} className="mt-4 text-sm text-radar-accent-ink hover:underline">{t("清除全部")}</button>}
     </Drawer>
   </div>;
 }

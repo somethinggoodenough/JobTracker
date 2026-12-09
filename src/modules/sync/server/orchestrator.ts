@@ -10,10 +10,11 @@ import { failedSourceSnapshots, recoverStaleSync } from "./lifecycle";
 import { runControl, startRun } from "./run-lock";
 import { purgeExpired } from "./retention";
 import { type JobRecord, type SourceRecord, dayWindow, withCrawlWindow, crawlMetrics, requestLimiter, LOCAL_CRAWLER_CAPACITY, isWorkdayHost, readWorkdayCooldown, saveWorkdayCooldown, WORKDAY_REQUEST_GAP_MS, WorkdayRateLimitError, backfillPostingLedger, ledger, readPostingLedger, savePostingSnapshot } from "@/modules/crawling";
-import { createJobClassifier, deepseekConfig, reviewStoredJobs, DailyModelLimit, claimCandidate, reviewCurrentCandidate, type ClaimedCandidate, screeningSettings, withScreeningRules, effectiveRules, retentionCutoff, currentProfile } from "@/modules/screening";
+import { createJobClassifier, deepseekConfig, reviewStoredJobs, DailyModelLimit, auditRuleSamples, claimCandidate, reviewCurrentCandidate, type ClaimedCandidate, screeningSettings, withScreeningRules, effectiveRules, retentionCutoff, currentProfile } from "@/modules/screening";
 import { refreshJobTags } from "@/modules/jobs";
 
-type SyncOptions = { reviewOnly?: boolean; signal?: AbortSignal };
+/** `allowPeak`: review during DeepSeek peak hours too (the user confirmed); otherwise off-peak review defers. */
+type SyncOptions = { reviewOnly?: boolean; allowPeak?: boolean; signal?: AbortSignal };
 
 export async function runSync(options: SyncOptions = {}, crawl = crawlForSync): Promise<SyncSummary> {
   options.signal?.throwIfAborted();
@@ -37,12 +38,12 @@ async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForS
   options.signal?.throwIfAborted();
   const runId = await startRun(db, { now, startedAt, sourcesTotal: sources.results.length + (reviewTotal ? 1 : 0) + 1, runTimeoutMs: tuning.runTimeoutMs });
   const control = runControl(db, runId, startedAt);
-  const config = deepseekConfig(), classifier = createJobClassifier(db, config);
+  const config = deepseekConfig(), classifier = createJobClassifier(db, { ...config, allowPeak: options.allowPeak });
   const localBoards = sources.results.filter(usesLocalCrawler).length;
   const errors: string[] = [];
   const sourceErrors = new Map<number, string>();
   let purged = 0, succeeded = 0, seen = 0, added = 0, updated = 0, localHeapPeakMb = 0;
-  let audited = 0, queueAdded = 0, queueUpdated = 0, queueRejected = 0, deferred = false;
+  let audited = 0, queueAdded = 0, queueUpdated = 0, queueRejected = 0, deferred = false, deferredReason = "";
   let queueStarted = "", lastQueueUpdate = 0;
   const queueErrors = new Set<string>();
 
@@ -316,7 +317,7 @@ async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForS
           });
         } catch (error) {
           if (signal.aborted) return;
-          if (error instanceof DailyModelLimit) { deferred = true; return; }
+          if (error instanceof DailyModelLimit) { deferred = true; deferredReason = error.message; return; }
           const message = error instanceof Error ? error.message : "模型审核暂时失败";
           queueErrors.add(message);
           await db.prepare(`UPDATE job_candidates SET last_error=?2,next_retry_at=?3
@@ -337,6 +338,11 @@ async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForS
     const reviewed = await consumers;
     throwIfSyncCancelled();
     for (const result of reviewed) if (result.status === "rejected") queueErrors.add(String(result.reason));
+    // A few locally rejected jobs per day are audited by the AI (same budget and peak rules).
+    if (!deferred && !signal.aborted) {
+      try { await auditRuleSamples(db, classifier); }
+      catch (error) { if (signal.aborted) throw error; console.error("Rule audit failed:", error instanceof Error ? error.message : error); }
+    }
     if (localBoards) {
       const health = await localCrawlerHealth(runId, signal);
       throwIfSyncCancelled();
@@ -386,7 +392,7 @@ async function runSyncWithSettings(options: SyncOptions, crawl: typeof crawlForS
       jobs_processed=?6,jobs_added=?7,jobs_updated=?8,jobs_ignored=?9,jobs_total=MAX(jobs_total,?6+?3),metrics_json=?10
       WHERE run_id=?1 AND source_id=-1 AND EXISTS (SELECT 1 FROM scrape_runs WHERE id=?1 AND finished_at=?4)`)
       .bind(runId, interrupted ? "failed" : queueErrors.size ? "partial" : deferred && queueCount ? "deferred" : "success",
-        queueCount, queueEnd, [...queueErrors].slice(0, 3).join("；").slice(0, 1000) || null,
+        queueCount, queueEnd, ([...queueErrors].slice(0, 3).join("；") || (deferred && queueCount ? deferredReason : "")).slice(0, 1000) || null,
         audited, queueAdded, queueUpdated, queueRejected, JSON.stringify(queueMetrics)),
     db.prepare(`UPDATE scrape_source_progress SET
       stage=CASE WHEN (SELECT status FROM scrape_runs WHERE id=?1)='cancelled' THEN 'cancelled' ELSE 'failed' END,

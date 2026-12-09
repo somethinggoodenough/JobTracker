@@ -1,4 +1,4 @@
-import { careerLevels, jobCategories, type JobAnalysis } from "@/modules/screening/domain/classification";
+import { careerLevels, jobCategories, workAuthorizationLabels, type JobAnalysis } from "@/modules/screening/domain/classification";
 import { useLanguage } from "@/shared/i18n/language-provider";
 
 const sponsorshipLabels = {
@@ -15,6 +15,8 @@ export function ClassificationTags({ analysis }: { analysis: JobAnalysis | null 
     {analysis.categories.map(category => <span key={category} className="tag !border-radar-border !bg-radar-soft !text-radar-strong">{jobCategories[category]}</span>)}
     <span className="tag !bg-[#e9eefb] !text-[#405781]">{t(careerLevels[analysis.careerLevel])}</span>
     {analysis.countries.map(country => <span className="tag" key={country}>{country === "US" ? t("美国") : t("中国")}</span>)}
+    {typeof analysis.minYears === "number" && <span className="tag" title={analysis.yearsEvidence ?? undefined}>{analysis.minYears === 0 ? t("不要求经验") : t("要求 {0} 年以上经验", analysis.minYears)}</span>}
+    {analysis.workAuthorization && <span title={analysis.authEvidence ?? undefined} className="tag !font-semibold !border-[#e2c5bb] !bg-[#fff0ec] !text-[#873b2f]">{t(workAuthorizationLabels[analysis.workAuthorization])}</span>}
     {visa && <span aria-label={t("美国签证赞助 {0}", t(sponsorshipLabels[visa.status].text))} className={`tag !font-semibold ${sponsorshipLabels[visa.status].style}`}>{t("美国签证赞助 ·")} {t(sponsorshipLabels[visa.status].text)}</span>}
   </div>;
 }
@@ -32,6 +34,6 @@ export function JobAnalysisPanel({ analysis }: { analysis: JobAnalysis | null | 
       {visa.evidence ? <p aria-label={t("美国签证赞助原文")} className="mt-2 whitespace-pre-wrap break-words text-xs leading-6">“{visa.evidence}”</p>
         : <p className="mt-2 text-xs leading-6">{t("JD 未找到明确说明，投递前可向招聘方确认。")}</p>}
     </div>}
-    <details className="mt-5 border-t border-radar-line pt-4 text-xs leading-6 text-radar-subtle"><summary className="cursor-pointer font-medium">{t("查看分类与录用级别判断依据")}</summary><p className="mt-2">{analysis.reason}</p><p>{t("岗位：“{0}”", analysis.roleEvidence)}</p><p>{t("级别：“{0}”", analysis.levelEvidence)}</p><p>{t("地点：“{0}”", analysis.locationEvidence)}</p></details>
+    <details className="mt-5 border-t border-radar-line pt-4 text-xs leading-6 text-radar-subtle"><summary className="cursor-pointer font-medium">{t("查看分类与录用级别判断依据")}</summary><p className="mt-2">{analysis.reason}</p><p>{t("岗位：“{0}”", analysis.roleEvidence)}</p><p>{t("级别：“{0}”", analysis.levelEvidence)}</p><p>{t("地点：“{0}”", analysis.locationEvidence)}</p>{analysis.yearsEvidence && <p>{t("经验：“{0}”", analysis.yearsEvidence)}</p>}{analysis.authEvidence && <p>{t("身份要求：“{0}”", analysis.authEvidence)}</p>}</details>
   </section>;
 }

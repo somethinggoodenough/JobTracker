@@ -1,8 +1,9 @@
-import { AI_POLICY, careerLevels, jobCategories } from "@/modules/screening/domain/classification";
+import { AI_POLICY } from "@/modules/screening/domain/classification";
 import { companyCountries } from "@/modules/catalog";
 import { dayWindow } from "@/modules/crawling";
 import { parseTagFilter } from "@/shared/lib/tech-tags";
-import { DEFAULT_PROFILE, allCategories, profileScope, retentionCutoff, type SearchProfile } from "@/modules/screening/domain/profile";
+import { DEFAULT_PROFILE, retentionCutoff, type SearchProfile } from "@/modules/screening/domain/profile";
+import { ALL_VIEW, viewConditions, viewFromQuery } from "@/modules/jobs/domain/view";
 
 export const JOBS_PAGE_SIZE = 50;
 export const DEFAULT_FRESHNESS = "published,new,uncertain";
@@ -18,23 +19,15 @@ const companyNames = {
 const classifiedNames = JSON.stringify([...new Set([...companyCountries.CN, ...companyCountries.US].map(name => name.toLowerCase()))]);
 
 /**
- * Jobs outside the current search profile stay stored (a wider profile shows them again)
- * but are not listed. Values come from validated enums, so they are inlined.
+ * One list query. `profile` (crawl settings) gives the retention; the scope (countries, levels,
+ * categories, experience, work authorization) comes from the URL — the homepage sends its view
+ * explicitly. Without view parameters every stored job is in scope.
  */
-export function profileScopeCondition(profile: SearchProfile) {
-  const list = (values: readonly string[]) => values.map(value => `'${value}'`).join(",");
-  if (!profileScope(profile)) return "1=1";
-  const parts: string[] = [];
-  if (profile.countries.length < 2) parts.push(`EXISTS (SELECT 1 FROM json_each(j.ai_analysis,'$.countries') WHERE value IN (${list(profile.countries)}))`);
-  if (profile.careerLevels.length) parts.push(`json_extract(j.ai_analysis,'$.careerLevel') IN (${list(profile.careerLevels)})`);
-  if (!allCategories(profile)) parts.push(`EXISTS (SELECT 1 FROM json_each(j.ai_analysis,'$.categories') WHERE value IN (${list(profile.categories)}))`);
-  return parts.length ? parts.join(" AND ") : "1=1";
-}
-
 export function jobQuery(url: URL, now = new Date(), profile: SearchProfile = DEFAULT_PROFILE) {
   const raw = url.searchParams.get("page") ?? "1";
   const page = /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Math.max(1, Number(raw)) : 1;
-  const scope = profileScopeCondition(profile);
+  const view = viewFromQuery(name => url.searchParams.get(name)) ?? ALL_VIEW;
+  const scope = viewConditions(view).join(" AND ") || "1=1";
   const conditions = ["j.posted_at > ?1", `j.ai_policy='${AI_POLICY}' AND json_extract(j.ai_analysis,'$.accepted')=1`, scope];
   const bindings: (string | number)[] = [new Date(retentionCutoff(profile, now.getTime())).toISOString()];
   const today = dayWindow(now);
@@ -60,15 +53,6 @@ export function jobQuery(url: URL, now = new Date(), profile: SearchProfile = DE
       return `instr(lower(${field}),lower(?${bindings.length})) > 0`;
     }).join(" OR ")})`);
   }
-  const category = url.searchParams.get("category"), level = url.searchParams.get("level");
-  if (category) {
-    bindings.push(category);
-    conditions.push(Object.hasOwn(jobCategories, category) ? `EXISTS (SELECT 1 FROM json_each(j.ai_analysis,'$.categories') WHERE value=?${bindings.length})` : `(?${bindings.length} IS NULL AND 0=1)`);
-  }
-  if (level) {
-    bindings.push(level);
-    conditions.push(Object.hasOwn(careerLevels, level) ? `json_extract(j.ai_analysis,'$.careerLevel')=?${bindings.length}` : `(?${bindings.length} IS NULL AND 0=1)`);
-  }
   const companyCountry = url.searchParams.get("companyCountry")?.trim().toUpperCase();
   if (companyCountry === "CN" || companyCountry === "US") {
     const selected = `?${bindings.push(companyNames[companyCountry])}`;
@@ -93,7 +77,7 @@ export function jobQuery(url: URL, now = new Date(), profile: SearchProfile = DE
     bindings.push(key);
     conditions.push(`EXISTS (SELECT 1 FROM job_tags jt WHERE jt.job_id=j.id AND jt.tag_key=?${bindings.length})`);
   }
-  return { page, pageSize: JOBS_PAGE_SIZE, where: conditions.join(" AND "), bindings, today, includesBaseline: freshness.includes("baseline"), scope };
+  return { page, pageSize: JOBS_PAGE_SIZE, where: conditions.join(" AND "), bindings, today, includesBaseline: freshness.includes("baseline"), scope, view };
 }
 export function pagination(total: number, requestedPage: number) {
   const totalPages = Math.max(1, Math.ceil(total / JOBS_PAGE_SIZE)), page = Math.min(requestedPage, totalPages);

@@ -4,6 +4,7 @@ import {startBrowser} from '../support/cdp-browser.mjs';
 const base=baseUrl;
 async function json(path,init){const r=await fetch(base+path,{...init,signal:AbortSignal.timeout(60000)});return{response:r,data:await r.json()};}
 const patch=dailyLimit=>json('/api/ai/settings',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({dailyLimit})});
+const patchOffPeak=body=>json('/api/ai/settings',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 const original=(await json('/api/ai/settings')).data, before=(await json('/api/ai/status')).data;
 const progress=(await json('/api/sync/progress')).data;
 assert(!['running','cancelling'].includes(progress.run?.status),'Wait for the current sync before changing settings in this test.');
@@ -16,6 +17,13 @@ try{
   assert.equal(result.data.dailyBudget.remaining,dailyLimit===null?null:Math.max(0,dailyLimit-before.dailyBudget.used));
   assert.equal((await json('/api/ai/settings')).data.dailyLimit,dailyLimit);
  }
+ // Off-peak review: validation, saving, and the status it reports.
+ for(const body of [{offPeakOnly:'yes',peakWindows:[]},{offPeakOnly:true,peakWindows:['25:00-26:00']},{offPeakOnly:true,peakWindows:['04:00-01:00']},{offPeakOnly:true}])assert.equal((await patchOffPeak(body)).response.status,400,JSON.stringify(body));
+ const offPeak=await patchOffPeak({offPeakOnly:true,peakWindows:['00:00-24:00']});assert.equal(offPeak.response.status,200,JSON.stringify(offPeak.data));
+ const weekday=[1,2,3,4,5].includes(new Date().getUTCDay());
+ assert.equal(offPeak.data.dailyBudget.peakNow,weekday,'a whole-day window is peak on weekdays');assert.deepEqual(offPeak.data.dailyBudget.peakWindows,['00:00-24:00']);
+ const restoredPeak=await patchOffPeak({offPeakOnly:original.offPeakOnly,peakWindows:original.peakWindows});assert.equal(restoredPeak.response.status,200);
+ assert.deepEqual((await json('/api/ai/settings')).data.peakWindows,original.peakWindows);
  // Exercise queue accounting with AI explicitly paused: only local rules/caches may run.
  await patch(0);
  const review=await json('/api/sync?reviewOnly=1',{method:'POST'});assert.equal(review.response.status,200);assert(!review.data.error,review.data.error);
@@ -43,13 +51,22 @@ try{
  await evaluate(`document.querySelector('form[aria-label="每日 AI 筛选额度设置"] input[type=checkbox]').click()`);await fill(0);await submit();
  await until(`document.querySelector('section[aria-label="AI 筛选状态"]').textContent.includes('每日上限 0 ·')`,'pause mode');
  assert.equal((await json('/api/ai/settings')).data.dailyLimit,0);
+ // Off-peak form: toggle and save from the page; the status badge is shown.
+ assert(await evaluate(`!!document.querySelector('form[aria-label="错峰审核设置"] [role=status]')`),'peak / off-peak badge');
+ const toggleOffPeak=async()=>{await evaluate(`document.querySelector('#off-peak-only').click()`);await evaluate(`document.querySelector('form[aria-label="错峰审核设置"]').requestSubmit()`);};
+ await toggleOffPeak();await until(`[...document.querySelectorAll('form[aria-label="错峰审核设置"] [role=status]')].some(e=>e.textContent.includes('已保存'))`,'save off-peak');
+ assert.equal((await json('/api/ai/settings')).data.offPeakOnly,!original.offPeakOnly);
+ await toggleOffPeak();await until(`document.querySelector('#off-peak-only').checked===${original.offPeakOnly}`,'off-peak back');
+ for(let i=0;i<50&&(await json('/api/ai/settings')).data.offPeakOnly!==original.offPeakOnly;i++)await new Promise(r=>setTimeout(r,100));
+ assert.equal((await json('/api/ai/settings')).data.offPeakOnly,original.offPeakOnly);
  await call('Emulation.setDeviceMetricsOverride',{width:414,height:896,deviceScaleFactor:1,mobile:true});
  await call('Page.navigate',{url:base+'/settings/screening'});await until(`document.querySelector('#daily-ai-limit')?.value==='0'`,'mobile persistence');
  assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'Settings should fit mobile width');
  assert.equal(errors.length,0,JSON.stringify(errors));
- console.log(JSON.stringify({pass:true,invalidInput:true,configurableQuota:true,unlimited:true,paused:true,reload:true,mobile:true,coarseRequests:screened.latestScreening.ai_requests}));
+ console.log(JSON.stringify({pass:true,invalidInput:true,offPeak:true,configurableQuota:true,unlimited:true,paused:true,reload:true,mobile:true,coarseRequests:screened.latestScreening.ai_requests}));
 }finally{
  const restored=await patch(original.dailyLimit);assert.equal(restored.response.status,200,'Restore the original quota');
+ assert.equal((await patchOffPeak({offPeakOnly:original.offPeakOnly,peakWindows:original.peakWindows})).response.status,200,'Restore off-peak settings');
  if(browser)await browser.close();
 }
 const after=(await json('/api/ai/status')).data;

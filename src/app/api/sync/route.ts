@@ -30,7 +30,8 @@ export async function POST(request?: Request) {
       incoming?.addEventListener("abort", disconnect, { once: true });
       if (incoming?.aborted) disconnect();
       if (!cancelled) timer = setInterval(() => send("\n"), 15000);
-      const completion = runSync({ reviewOnly: !!request && new URL(request.url).searchParams.get("reviewOnly") === "1",
+      const query = request ? new URL(request.url).searchParams : null;
+      const completion = runSync({ reviewOnly: query?.get("reviewOnly") === "1", allowPeak: query?.get("allowPeak") === "1",
         signal: owner.signal }).then(result => {
         send(JSON.stringify(result));
       }).catch(error => {

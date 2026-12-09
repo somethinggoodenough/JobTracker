@@ -13,7 +13,7 @@ export const navItems: { view: View; href: string; label: string; icon: LucideIc
 /** Settings sub-pages (tabs on /settings/*). */
 export const settingsTabs: { href: string; label: string }[] = [
   { href: "/settings/sources", label: "招聘来源" },
-  { href: "/settings/profile", label: "求职偏好" },
+  { href: "/settings/profile", label: "抓取设置" },
   { href: "/settings/screening", label: "筛选与 AI" },
   { href: "/settings/runs", label: "同步记录" },
 ];

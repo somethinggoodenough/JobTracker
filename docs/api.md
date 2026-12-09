@@ -4,16 +4,18 @@
 
 ## 职位与筛选
 
-- `GET /api/jobs?page=1&q=&location=&type=&period=all&category=&level=`：只查询当前策略通过的职位，每页 50 条，返回分类、技术栈、待审核数与分页；支持分类/级别筛选、`period=today` 和跨页搜索。
+- `GET /api/jobs?page=1&q=&location=&type=&period=all`：只查询当前策略通过的职位，每页 50 条，返回分类、技术栈、待审核数与分页；支持 `period=today` 和跨页搜索。
+- 显示范围（按 AI 标签过滤，改范围不需要重新审核）：`countries=CN,US`、`levels=internship,new_grad,junior,mid,senior`、`categories=…`（逗号分隔，任一匹配）、`maxYears=N`（隐藏 JD 明确要求超过 N 年的职位，未写明年限的保留）、`restricted=hide`（隐藏要求公民身份、安全许可或绿卡的职位）、`view=all`（明确表示不限范围）。旧的单值 `level`、`category` 仍然可用。没有任何范围参数时不过滤；首页会把默认范围显式带上。
+- `GET/PUT /api/jobs/view`：读取或保存首页默认范围 `{ countries, levels, categories, maxYears, hideRestricted }`（空数组表示全部；全选也存为空数组）。无效输入返回 400。
 - `tags=python,kubernetes`（`/api/jobs` 与 `/api/resumes` 均支持）：按技术栈筛选，多个 tag 必须同时满足；别名会归一化（k8s = Kubernetes），且精确匹配（`java` 不匹配 JavaScript）。
 - 只返回当前求职偏好范围内的职位（国家、级别、方向），保留期也来自求职偏好。`hidden=exclude|include|only`（默认 exclude）与 `seen=unseen`：按“已隐藏”“已看过”标记筛选。
 - `PUT /api/jobs/:id/mark`：`{ "seen": true }` 标记已看过（保留第一次时间）；`{ "hidden": true, "reason": "irrelevant|level|location|company|other" }` 隐藏，`{ "hidden": false }` 取消。标记按去重键保存，职位重新抓取后仍然有效；职位消失 60 天后清理。职位列表每条返回 `seen_at`、`hidden_at`、`hidden_reason`。
 - 匹配度：`/api/jobs` 的每条职位带 `match`（`{ score: 0–100, matched, missing, resume: { id, name, version } }`），是简历库中技能覆盖率最高的简历；JD 没有技能或没有简历有技术栈时为 `null`。`sort=match` 按匹配度从高到低排序（同分按发布时间），否则按发布时间。响应另带 `sort` 和 `resumeCount`。计算见 `src/modules/screening/domain/match.ts`。
 - `GET /api/jobs/tags?<与 /api/jobs 相同的参数>`：当前筛选结果中最常见的 40 个技术栈及数量。
 - `GET /api/resumes/tags`：简历库中全部技术栈及每个的简历数。
-- `GET /api/ai/status`：返回是否配置密钥（不返回密钥）、模型、候选队列数、纽约日期的每日额度/已用/剩余/重置时间、本月请求次数及 token 用量。
-- `GET/PATCH /api/ai/settings`：读取或修改每日 AI 额度。
-- `GET/PATCH /api/ai/screening`：读取或修改 AI 筛选提示词 `aiPrompt` 和求职偏好 `profile`（`countries` 为 CN/US 的非空子集；`careerLevels` 为 internship/new_grad/junior/mid/senior 的子集，空数组表示不限级别；`categories`；`maxRequiredYears` 0–30 或 null；`technicalOnly`；`requiredKeywords`/`excludedKeywords`/`extraTechnicalKeywords` 每组最多 50 个、每个最多 80 字符；`retentionDays` 1–30；`undatedLimit` 0–200），共用一个 `version`，过期版本返回 409。PATCH 体为 `{ aiPrompt?, profile?, version }`，至少带一项，省略的保留原值；不再接受 `coarse`。GET 返回的 `settings.coarse` 是由 profile 推导出的本地初筛规则（只读）。GET 另返回 `ruleRejections`：最近 7 次同步平均每次被本地粗筛排除的数量（按 level、location、role、keyword 等原因）。
+- `GET /api/ai/status`：返回是否配置密钥（不返回密钥）、模型、候选队列数、纽约日期的每日额度/已用/剩余/重置时间、错峰审核状态（`offPeakOnly`、`peakWindows`、`peakNow`、`offPeakAt`、`nextPeakAt`）、本月请求次数及 token 用量（按模型和高峰/低谷分组，`usage[].peak`），以及本地规则抽样检查 `ruleAudits`（近 30 天每条规则的检查数和 AI 认为相关的数量、待检查样本数、相关的例子）。
+- `GET/PATCH /api/ai/settings`：读取或修改每日 AI 额度 `{ dailyLimit }`，或错峰审核 `{ offPeakOnly, peakWindows }`（UTC `HH:MM-HH:MM`，最多 6 段，仅周一至周五生效）。开启错峰后，高峰时段的 AI 请求会推迟到低谷后的同步；`POST /api/sync?reviewOnly=1&allowPeak=1` 可确认按高峰价立即审核。
+- `GET/PATCH /api/ai/screening`：读取或修改 AI 判断说明 `aiPrompt`（只是“哪些工作算相关技术岗位”这一段，插在固定规则中间；级别、地点、经验年限、身份要求和输出格式由固定规则决定）和抓取设置 `profile`（`technicalOnly`；`requiredKeywords`/`excludedKeywords`/`extraTechnicalKeywords` 每组最多 50 个、每个最多 80 字符；`retentionDays` 1–30；`undatedLimit` 0–200），共用一个 `version`，过期版本返回 409。PATCH 体为 `{ aiPrompt?, profile?, version }`，至少带一项，省略的保留原值。国家、级别、方向不再是 profile 字段（传入返回 400），改为首页的显示范围。GET 返回的 `settings.coarse` 是由 profile 推导出的本地初筛规则（只读）。GET 另返回 `ruleRejections`：最近 7 次同步平均每次被本地粗筛排除的数量（按 level、location、role、keyword 等原因）。
 
 ## 申请记录
 

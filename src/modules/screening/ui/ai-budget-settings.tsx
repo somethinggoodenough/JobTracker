@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/shared/i18n/language-provider";
 
-export type DailyBudget = { day: string; limit: number | null; used: number; remaining: number | null; resetsAt: string };
+export type DailyBudget = { day: string; limit: number | null; used: number; remaining: number | null; resetsAt: string;
+  offPeakOnly: boolean; peakWindows: string[]; peakNow: boolean; offPeakAt: string; nextPeakAt: string | null };
 export default function AiBudgetSettings({ budget, onSaveStart, onSaved }: { budget: DailyBudget; onSaveStart: () => void; onSaved: (budget: DailyBudget) => void }) {
   const { t } = useLanguage();
   const [limit, setLimit] = useState(budget.limit === null ? "" : String(budget.limit));

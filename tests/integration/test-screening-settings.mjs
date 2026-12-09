@@ -41,8 +41,11 @@ try {
   await until(`!!document.querySelector('section[aria-label="第一轮：本地初筛"] li')`, 'first-round summary');
   assert(await evaluate(`document.querySelector('section[aria-label="第一轮：本地初筛"] a[href="/settings/profile"]') !== null`), 'link to the profile');
   assert.equal(await evaluate(`!!document.querySelector('#screening-excludedKeywords, #screening-experience-years')`), false, 'no separate coarse controls');
+  assert(await evaluate(`!!document.querySelector('[role=region][aria-label="本地规则抽样检查"]')`), 'rule audit summary');
+  assert(!(await evaluate(`document.querySelector('section[aria-label="第一轮：本地初筛"]').textContent`)).includes('Senior'), 'no level rules locally');
   await open();
   assert.equal(await evaluate(`document.querySelector('#screening-ai-prompt').value`), custom.aiPrompt);
+  assert(await evaluate(`[...document.querySelectorAll('#screening-settings-editor details pre')].some(pre => pre.textContent.includes('ANY career level') && pre.textContent.includes('ROLE GUIDANCE'))`), 'fixed rules are shown read-only');
   const edited = custom.aiPrompt + '\nDo not reject merely for a nonstandard job title.';
   await fill('#screening-ai-prompt', edited);
   // Closing/reopening the panel preserves an unsaved draft.

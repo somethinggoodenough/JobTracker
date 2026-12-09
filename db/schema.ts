@@ -205,13 +205,17 @@ export const resumes = sqliteTable("resumes", {
 export const aiSettings = sqliteTable("ai_settings", {
   id: integer("id").primaryKey(),
   dailyLimit: integer("daily_limit").default(DEFAULT_DAILY_AI_LIMIT),
+  /** Review queued candidates only outside DeepSeek peak hours (crawling continues). */
+  offPeakOnly: integer("off_peak_only", { mode: "boolean" }).notNull().default(true),
+  /** Peak windows, UTC "HH:MM-HH:MM", weekdays only (JSON array). */
+  peakWindows: text("peak_windows").notNull().default('["01:00-04:00","06:00-10:00"]'),
   updatedAt: text("updated_at").notNull(),
 });
 export const screeningSettings = sqliteTable("screening_settings", {
   id: integer("id").primaryKey(),
   coarseJson: text("coarse_json").notNull().default("{}"),
   aiPrompt: text("ai_prompt"),
-  /** Search profile (countries, levels, categories, retention); null = defaults. */
+  /** Crawl settings (technical switch, keywords, retention, undated limit); null = defaults. Older rows also hold the scope fields that seeded job_view_settings. */
   profileJson: text("profile_json"),
   version: integer("version").notNull().default(1),
   updatedAt: text("updated_at").notNull(),
@@ -268,3 +272,30 @@ export const jobMarks = sqliteTable("job_marks", {
   hiddenReason: text("hidden_reason"),
   updatedAt: text("updated_at").notNull(),
 }, table => [index("job_marks_updated_idx").on(table.updatedAt)]);
+
+/** The homepage default view (countries, levels, categories, experience, work authorization). One row. */
+export const jobViewSettings = sqliteTable("job_view_settings", {
+  id: integer("id").primaryKey(),
+  viewJson: text("view_json").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/** Jobs a local rule rejected, kept briefly for a daily AI audit of that rule (a few per day). */
+export const ruleAuditSamples = sqliteTable("rule_audit_samples", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  rule: text("rule").notNull(),
+  day: text("day").notNull(),
+  payloadJson: text("payload_json").notNull(),
+  createdAt: text("created_at").notNull(),
+}, table => [index("rule_audit_samples_day_idx").on(table.day, table.rule)]);
+
+/** Audit outcomes: whether the AI found a rule-rejected job to be a relevant CN/US technical job. */
+export const ruleAudits = sqliteTable("rule_audits", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  rule: text("rule").notNull(),
+  day: text("day").notNull(),
+  relevant: integer("relevant", { mode: "boolean" }).notNull(),
+  title: text("title").notNull(),
+  reason: text("reason"),
+  createdAt: text("created_at").notNull(),
+}, table => [index("rule_audits_day_idx").on(table.day, table.rule)]);

@@ -15,7 +15,8 @@ export type Dashboard = {
   isSyncing: boolean;
   runActive: boolean;
   runStatus?: string;
-  startSync: (reviewOnly: boolean) => Promise<void>;
+  /** `allowPeak`: review now even during DeepSeek peak hours (confirmed by the user). */
+  startSync: (reviewOnly: boolean, allowPeak?: boolean) => Promise<void>;
   notify: (notice: Notice) => void;
   openSourceManager: () => void;
   openApplication: (id: number) => void;

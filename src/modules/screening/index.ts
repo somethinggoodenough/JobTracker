@@ -1,7 +1,8 @@
 // Public API of the screening module: rule pre-filter, AI classification, candidate queue, budget.
 export { aiStatus, recentRuleRejections } from "./server/status";
-export { aiSettings, parseDailyLimit, saveAiSettings } from "./budget/ai-settings";
-export { DailyModelLimit, dailyModelBudget } from "./budget/daily-budget";
+export { aiSettings, parseAiSettingsInput, parseDailyLimit, saveAiSettings } from "./budget/ai-settings";
+export { DailyModelLimit, PeakHoursDeferral, dailyModelBudget } from "./budget/daily-budget";
+export { auditRuleSamples, ruleAuditSummary } from "./server/rule-audit";
 export { deepseekConfig } from "./llm/deepseek-config";
 export { currentProfile, currentScreeningRules, effectiveRules, screeningIdentity, withScreeningRules } from "./rules/context";
 export { DEFAULT_PROFILE, readProfile, retentionCutoff, retentionMs } from "./domain/profile";

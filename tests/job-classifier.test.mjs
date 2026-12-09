@@ -11,29 +11,46 @@ import { AI_POLICY } from '../src/modules/screening/domain/classification.ts';
 import { readAnalysis, jobCategories } from '../src/modules/screening/domain/classification.ts';
 import { localShortlist } from '../src/modules/screening/rules/shortlist.ts';
 import { confirmedUsSponsorship, assessUsSponsorship } from '../src/modules/screening/domain/sponsorship.ts';
+import { DEFAULT_COARSE_FILTER } from '../src/modules/screening/domain/defaults.ts';
 
 const job={externalId:'1',company:'Example',title:'Backend Engineer - New Grad',location:'New York, United States',canonicalUrl:'https://example.invalid/1',description:'New Grad engineering role. Build backend services using Python and PostgreSQL. Location: United States.',postedAt:new Date().toISOString()};
 const decision={accepted:true,categories:['backend_distributed'],careerLevel:'new_grad',countries:['US'],techStack:[{name:'Python',evidence:'using Python and PostgreSQL'}],roleEvidence:'backend services',levelEvidence:'New Grad',locationEvidence:'United States',reason:'美国后端应届岗位'};
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
  for(const name of fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('db/migrations/'+name,'utf8'));
+ sqlite.exec('UPDATE ai_settings SET off_peak_only=0'); // Off-peak review off in tests: the result must not depend on the time of day (peak logic is tested with fixed times).
  const db={prepare(sql){return{bind(...values){return{async first(){return sqlite.prepare(sql).get(...values)||null;},async all(){return{results:sqlite.prepare(sql).all(...values)};},async run(){const result=sqlite.prepare(sql).run(...values);return{meta:{changes:Number(result.changes),last_row_id:Number(result.lastInsertRowid)}};}};}};}};
  return{db,sqlite};
 }
 const config={apiKey:'test-only-secret',model:'deepseek-flash'};
 const response=value=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(value)}}],usage:{prompt_tokens:3000,completion_tokens:300,prompt_cache_hit_tokens:1000}});
-test('Rules reject explicit senior, foreign-only, and missing JD, while preserving multi-country candidates',()=>{
- for(const title of ['Senior Backend Engineer','Sr. Full Stack','Staff Machine Learning Engineer','后端高级研发','工程经理'])assert(ruleRejection({...job,title}));
+test('Rules reject foreign-only and missing JD, preserve multi-country candidates, and leave senior titles to the AI',()=>{
+ for(const title of ['Senior Backend Engineer','Sr. Full Stack','Staff Machine Learning Engineer','后端高级研发','工程经理']){
+  assert.equal(ruleRejection({...job,title}),null,title);
+  assert(ruleRejection({...job,title},{...DEFAULT_COARSE_FILTER,rejectSeniorTitles:true}),'the switch itself still works');
+ }
  assert(ruleRejection({...job,location:'Toronto, Canada'}));assert(ruleRejection({...job,description:''}));
  assert.equal(ruleRejection({...job,location:'United States; Canada'}),null);assert.equal(ruleRejection(job),null);
 });
-test('Accept only supported categories, early-career levels, US/CN and verbatim JD technology evidence',()=>{
+test('Accept supported categories, any level, US/CN and verbatim JD technology evidence',()=>{
  assert.equal(parseDecision(decision,job).accepted,true);
  for(const bad of [{...decision,countries:['CA']},{...decision,careerLevel:'principal'},{...decision,categories:['marketing']},
-  {...decision,levelEvidence:'Junior engineer'}, {...decision,techStack:[{name:'Kubernetes',evidence:'Kubernetes clusters'}]}, {...decision,accepted:'true'}])assert.throws(()=>parseDecision(bad,job));
+  {...decision,levelEvidence:'Junior engineer'}, {...decision,techStack:[{name:'Kubernetes',evidence:'Kubernetes clusters'}]}, {...decision,accepted:'true'},
+  {...decision,minYears:3,yearsEvidence:'5 years of Go'}, {...decision,minYears:-1,yearsEvidence:'New Grad'}, {...decision,minYears:2.5,yearsEvidence:'New Grad'},
+  {...decision,workAuthorization:'citizen',authEvidence:'Must be a U.S. citizen'}, {...decision,workAuthorization:'visa',authEvidence:'New Grad'}])assert.throws(()=>parseDecision(bad,job),JSON.stringify(bad).slice(0,80));
  assert.equal(parseDecision({accepted:false,reason:'级别不明确'},job).accepted,false);
- // senior is a valid label; the default (early-career) profile rejects it instead of failing validation.
- const senior=parseDecision({...decision,careerLevel:'senior'},job);assert.equal(senior.accepted,false);assert.match(senior.reason,/级别/);
+ // Every level is accepted with its label; which levels are shown is a homepage filter.
+ const senior=parseDecision({...decision,careerLevel:'senior'},job);assert.equal(senior.accepted,true);assert.equal(senior.careerLevel,'senior');
+ const plain=parseDecision(decision,job);assert.deepEqual([plain.minYears,plain.workAuthorization],[null,null],'missing optional labels mean "not stated"');
+});
+test('Required years and work authorization are labels with verbatim JD evidence',()=>{
+ const restricted={...job,title:'Backend Engineer',description:'Requirements: 3+ years of professional experience with Go. Must be a U.S. citizen to obtain a security clearance. Location: United States.'};
+ const labelled=parseDecision({...decision,careerLevel:'mid',roleEvidence:'Backend Engineer',levelEvidence:'3+ years of professional experience',techStack:[{name:'Go',evidence:'experience with Go'}],
+  minYears:3,yearsEvidence:'3+ years of professional experience',workAuthorization:'citizen',authEvidence:'Must be a U.S. citizen'},restricted);
+ assert.equal(labelled.accepted,true);
+ assert.deepEqual([labelled.minYears,labelled.yearsEvidence,labelled.workAuthorization,labelled.authEvidence],[3,'3+ years of professional experience','citizen','Must be a U.S. citizen']);
+ assert.equal(parseDecision({...decision,minYears:0,yearsEvidence:'New Grad'},job).minYears,0);
+ assert.equal(parseDecision({...decision,minYears:null,yearsEvidence:null,workAuthorization:null,authEvidence:null},job).accepted,true);
 });
 test('Cache identity changes with model, JD, title and location',async()=>{
  const key=await classificationKey(job,config.model);assert.equal(await classificationKey({...job,canonicalUrl:'another URL'},config.model),key);
@@ -49,14 +66,17 @@ test('Quant, data science, solutions, forward deployment and adjacent technical 
  for(const category of ['quant_development','data_science','solutions_architect','forward_deployed','software_engineering','related_technical']){
   assert(Object.hasOwn(jobCategories,category));assert.equal(parseDecision({...decision,categories:[category]},job).accepted,true);
  }
- assert(ruleRejection({...job,title:'Senior Solutions Architect'}));assert(localShortlist({...job,title:'Data Scientist',description:'Requirements: minimum 5 years of professional experience.'}).reason);
+ // Seniority is labelled by the AI, not rejected locally; early-career cues are still reviewed first.
+ const experienced={...job,title:'Data Scientist',description:'Requirements: minimum 5 years of professional experience. Python and statistics.'};
+ assert.equal(ruleRejection({...job,title:'Senior Solutions Architect'}),null);assert.equal(localShortlist(experienced).reason,null);
+ assert(localShortlist(experienced).priority<localShortlist({...job,title:'Data Scientist Intern'}).priority);
  assert(ruleRejection({...job,title:'Forward Deployed Engineer Intern',location:'London, United Kingdom'}));
 });
 
-test('Expanded prompt favors related technical roles while keeping career, country and evidence rules',async t=>{
+test('The tagging prompt favors related technical roles, labels every level and keeps country and evidence rules',async t=>{
  const {db,sqlite}=database();let calls=0;t.mock.method(globalThis,'fetch',async(_url,init)=>{
   calls++;const prompt=JSON.parse(init.body).messages[0].content;
-  for(const text of ['Favor recall','quant_development','data_science','solutions_architect','forward_deployed','related_technical','usSponsorship','OPT/CPT','internship, new_grad or junior'])assert(prompt.includes(text),text);
+  for(const text of ['Favor recall','quant_development','data_science','solutions_architect','forward_deployed','related_technical','usSponsorship','OPT/CPT','ANY career level','internship, new_grad, junior, mid, senior','minYears','workAuthorization','ROLE GUIDANCE'])assert(prompt.includes(text),text);
   assert(!prompt.includes('data analyst/science-only'));return response(decision);
  });
  try{assert.equal((await createJobClassifier(db,config).evaluate({...job,title:'Solutions Architect - New Grad'})).accepted,true);assert.equal(calls,1);}finally{sqlite.close();}

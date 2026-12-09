@@ -1,6 +1,6 @@
 import { DEFAULT_SCREENING, type ScreeningRules } from "../domain/defaults";
 import { coarseFor, parseProfile, ProfileInputError, readProfile } from "../domain/profile";
-import { renderPrompt } from "../domain/prompt";
+import { isLegacyPrompt } from "../domain/prompt";
 /** `coarse` is derived from `profile` (the first screening round); it is returned for display and tests, never saved on its own. */
 export type ScreeningSettings = ScreeningRules & { version: number; updatedAt: string };
 export class ScreeningInputError extends Error {}
@@ -8,7 +8,7 @@ export class ScreeningConflictError extends Error {}
 const invalid = (message: string): never => { throw new ScreeningInputError(message); };
 export const AI_PROMPT_MAX = 16000;
 
-/** A save changes the AI prompt, the search profile, or both; omitted parts keep their stored value. */
+/** A save changes the AI role guidance, the crawl settings, or both; omitted parts keep their stored value. */
 export function parseScreeningInput(payload: unknown): { aiPrompt?: string; profile?: ScreeningRules["profile"]; version: number } {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return invalid("筛选设置格式无效");
   const p = payload as Record<string, unknown>;
@@ -18,16 +18,15 @@ export function parseScreeningInput(payload: unknown): { aiPrompt?: string; prof
   let profile: ScreeningRules["profile"] | undefined;
   if (p.profile !== undefined) {
     try { profile = parseProfile(p.profile); }
-    catch (error) { return invalid(error instanceof ProfileInputError ? error.message : "求职偏好格式无效"); }
+    catch (error) { return invalid(error instanceof ProfileInputError ? error.message : "抓取设置格式无效"); }
   }
   return { ...(typeof p.aiPrompt === "string" ? { aiPrompt: p.aiPrompt.trim() } : {}), ...(profile ? { profile } : {}), version: Number(p.version) };
 }
 
-// Before the search profile existed the default prompt was stored as plain text. That text is
-// exactly the template rendered with the default profile; read it back as the template so
-// the profile's placeholders apply.
-const LEGACY_DEFAULT_PROMPT = renderPrompt(DEFAULT_SCREENING.aiPrompt);
-const storedPrompt = (value: string | null) => value === null || !value.trim() || value.trim() === LEGACY_DEFAULT_PROMPT.trim() ? DEFAULT_SCREENING.aiPrompt : value;
+// Earlier versions stored a complete prompt (scope, levels and output format included). With
+// tagging-only screening the stored text is just the role guidance, so a legacy prompt is read
+// back as the default guidance (see isLegacyPrompt).
+const storedPrompt = (value: string | null) => value === null || !value.trim() || isLegacyPrompt(value) ? DEFAULT_SCREENING.aiPrompt : value;
 
 type Row = { coarse_json: string | null; ai_prompt: string | null; profile_json: string | null; version: number; updated_at: string };
 const fromRow = (row: Row): ScreeningSettings => {

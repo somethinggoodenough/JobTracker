@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { localD1 } from './local-d1.mjs';
 import { markJob } from '../src/modules/jobs/server/job-marks.ts';
 import { jobQuery } from '../src/modules/jobs/server/job-query.ts';
-import { filtersFromParams, filtersToApi, filtersToParams, activeFilterCount, defaultFilters } from '../src/modules/jobs/ui/filters.ts';
+import { filtersFromParams, filtersToApi, filtersToParams, activeFilterCount, emptyFilters } from '../src/modules/jobs/ui/filters.ts';
+import { ALL_VIEW, DEFAULT_VIEW } from '../src/modules/jobs/domain/view.ts';
 import { AI_POLICY } from '../src/modules/screening/domain/classification.ts';
 import { AppError } from '../src/shared/lib/errors.ts';
 
@@ -56,6 +57,27 @@ test('Filters round-trip through the URL and map to API parameters', () => {
   const api = Object.fromEntries(filtersToApi(filters));
   assert.equal(api.seen, 'unseen'); assert.equal(api.hidden, 'only'); assert.equal(api.freshness, 'published,new,uncertain,baseline'); assert.equal(api.tags, 'kubernetes,python');
   assert.equal(activeFilterCount(filters), 7);
-  assert.equal(filtersToParams(defaultFilters).toString(), '');
+  assert.equal(filtersToParams(emptyFilters()).toString(), '');
   assert.equal(filtersFromParams({ hidden: 'nonsense', page: '-2' }).hidden, 'exclude');
+  // The legacy single "level" maps to the levels list; the API always gets the view explicitly.
+  assert.deepEqual(filters.view.levels, ['junior']); assert.equal(api.levels, 'junior');
+});
+
+test('Without view parameters the default view applies; "view=all" and explicit lists override it', () => {
+  const saved = { ...ALL_VIEW, countries: ['US'], levels: ['new_grad', 'junior'], maxYears: 2, hideRestricted: true };
+  assert.deepEqual(filtersFromParams({}, saved).view, saved);
+  assert.equal(filtersToParams(emptyFilters(saved), saved).toString(), '', 'the default view is not repeated in the URL');
+  assert.equal(activeFilterCount(emptyFilters(saved), saved), 0);
+  const all = filtersFromParams({ view: 'all' }, saved);
+  assert.deepEqual(all.view, ALL_VIEW);
+  assert.equal(filtersToParams(all, saved).toString(), 'view=all');
+  assert.equal(activeFilterCount(all, saved), 4, 'four fields differ from the default view');
+  const wider = filtersFromParams({ levels: 'junior,mid,senior', categories: 'data_science', maxYears: '5', restricted: 'hide' }, saved);
+  assert.deepEqual(wider.view, { countries: [], levels: ['junior', 'mid', 'senior'], categories: ['data_science'], maxYears: 5, hideRestricted: true });
+  assert.deepEqual(filtersFromParams(Object.fromEntries(filtersToParams(wider, saved)), saved).view, wider.view, 'round trip');
+  const api = Object.fromEntries(filtersToApi(wider));
+  assert.deepEqual([api.levels, api.categories, api.maxYears, api.restricted], ['junior,mid,senior', 'data_science', '5', 'hide']);
+  // Every option selected means "all".
+  assert.deepEqual(filtersFromParams({ countries: 'CN,US' }, saved).view.countries, []);
+  assert.deepEqual(filtersFromParams({}).view, DEFAULT_VIEW);
 });

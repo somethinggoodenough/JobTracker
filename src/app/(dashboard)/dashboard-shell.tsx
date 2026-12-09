@@ -62,11 +62,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     return () => { cancelled = true; clearTimeout(timer); };
   }, [syncing, refresh]);
 
-  const startSync = useCallback(async (reviewOnly: boolean) => {
+  const startSync = useCallback(async (reviewOnly: boolean, allowPeak = false) => {
     if (isSyncing) return;
     setSyncing(true); setNotice("");
     try {
-      const response = await fetch(reviewOnly ? "/api/sync?reviewOnly=1" : "/api/sync", { method: "POST" });
+      const response = await fetch(reviewOnly ? `/api/sync?reviewOnly=1${allowPeak ? "&allowPeak=1" : ""}` : "/api/sync", { method: "POST" });
       const data = await response.json() as { status?: string; jobsAdded?: number; jobsUpdated?: number; jobsDeleted?: number; jobsQueued?: number; error?: string };
       if (!response.ok || data.error) throw new Error(data.error || "同步失败");
       setNotice(data.status === "cancelled"

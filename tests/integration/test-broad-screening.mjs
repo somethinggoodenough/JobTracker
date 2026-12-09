@@ -48,9 +48,13 @@ try{
  await call('Page.navigate',{url:base+'/'});await until(`!!document.querySelector('input[aria-label="搜索职位"]')&&!document.querySelector('main .animate-pulse')&&!!document.querySelector('main .job-card')`,'jobs ready');
  await fill('input[aria-label="搜索职位"]',marker);await until(`document.querySelectorAll('main .job-card').length===6&&[...document.querySelectorAll('main .job-card')].every(el=>el.textContent.includes(${JSON.stringify(marker)}))`,'synthetic jobs');
  assert.equal(await evaluate(`document.querySelectorAll('main .job-card [aria-label="美国签证赞助 明确提供"]').length`),2);
- for(const item of fixtures)assert(await evaluate(`!!document.querySelector('select[aria-label="岗位分类"] option[value="${item.category}"]')`));
- await fill('select[aria-label="岗位分类"]','quant_development');await until(`document.querySelectorAll('main .job-card').length===1&&document.querySelector('main .job-card').textContent.includes('Quant Developer')`,'quant filter');
- await fill('select[aria-label="岗位分类"]','data_science');await until(`document.querySelectorAll('main .job-card').length===1&&document.querySelector('main .job-card').textContent.includes('Data Scientist')`,'data science filter');
+ // Category filter: a multi-select dropdown; from "all", ticking one shows only that category.
+ const group='[role=group][aria-label="岗位分类"]';
+ await evaluate(`document.querySelector('button[aria-label="岗位分类"]').click()`);await until(`!!document.querySelector('${group}')`,'category options');
+ for(const item of fixtures)assert(await evaluate(`!!document.querySelector('${group} input[value="${item.category}"]')`),item.category);
+ const only=async code=>{await evaluate(`[...document.querySelectorAll('${group} button')][0].click()`);await evaluate(`document.querySelector('${group} input[value="${code}"]').click()`);};
+ await only('quant_development');await until(`document.querySelectorAll('main .job-card').length===1&&document.querySelector('main .job-card').textContent.includes('Quant Developer')`,'quant filter');
+ await only('data_science');await until(`document.querySelectorAll('main .job-card').length===1&&document.querySelector('main .job-card').textContent.includes('Data Scientist')`,'data science filter');
  await evaluate(`document.querySelector('main .job-card > div > button').click()`);await until(`!!document.querySelector('[aria-label="美国签证赞助原文"]')`,'JD sponsorship evidence');
  assert((await evaluate(`document.querySelector('[aria-label="美国签证赞助原文"]').textContent`)).includes(quote));
  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'Mobile overflow');

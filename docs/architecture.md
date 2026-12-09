@@ -43,8 +43,8 @@ tools/              dev/（本地启动）、db/（迁移）、sources/（来源
 | --- | --- | --- |
 | `catalog` | 静态参考数据：来源目录、公司抓取配置、公司所属国家（`data/*.json`） | — |
 | `crawling` | 从外部网站取得 `JobRecord[]`：46 个适配器、URL 识别、发布日期窗口、无日期职位台账、详情缓存、限流 | catalog |
-| `screening` | 求职偏好与由它推导的本地初筛规则、AI 分类与引文校验、候选队列、每日额度、费用、筛选设置、LLM 供应商 | crawling、catalog |
-| `jobs` | 读取已通过的职位：查询、分页、统计、每个职位的推荐简历与匹配度 | crawling、screening、catalog、resumes |
+| `screening` | 抓取设置与由它推导的本地初筛规则、AI 打标签（固定规则 + 判断说明）与引文校验、错峰审核、本地规则抽样检查、候选队列、每日额度、费用、筛选设置、LLM 供应商 | crawling、catalog |
+| `jobs` | 读取已通过的职位：查询、分页、统计、显示范围与默认范围、每个职位的推荐简历与匹配度 | crawling、screening、catalog、resumes |
 | `sources` | 来源增删、验证、从目录导入 | crawling、catalog、sync |
 | `sync` | 一次同步的编排：运行锁、保留期清理、逐来源抓取、入库（`ingest.ts`）、候选审核、进度与历史、取消 | crawling、screening、jobs、catalog、sources |
 | `applications` | 申请记录、状态时间线、职位与简历快照、申请分析 | jobs、resumes、screening |

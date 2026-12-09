@@ -8,12 +8,14 @@ import { dayWindow, withCrawlWindow } from '../src/modules/crawling/engine/windo
 import { createPostingSelection, selectPostingRows } from '../src/modules/crawling/engine/policy.ts';
 import { createJobClassifier, AwaitingClassification } from '../src/modules/screening/server/classifier.ts';
 import { localShortlist } from '../src/modules/screening/rules/shortlist.ts';
+import { DEFAULT_COARSE_FILTER } from '../src/modules/screening/domain/defaults.ts';
 import { upsertJob } from '../src/modules/sync/server/ingest.ts';
 import { claimCandidate, reviewCurrentCandidate } from '../src/modules/screening/server/candidate-queue.ts';
 
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
  for(const name of fs.readdirSync('db/migrations').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync('db/migrations/'+name,'utf8'));
+ sqlite.exec('UPDATE ai_settings SET off_peak_only=0'); // Off-peak review off in tests: the result must not depend on the time of day (peak logic is tested with fixed times).
  const db={prepare(sql){let values=[];return{bind(...input){values=input;return this;},async first(){return sqlite.prepare(sql).get(...values)||null;},async all(){return{results:sqlite.prepare(sql).all(...values)};},async run(){const r=sqlite.prepare(sql).run(...values);return{meta:{changes:Number(r.changes),last_row_id:Number(r.lastInsertRowid)}};}};},async batch(statements){sqlite.exec('BEGIN');try{const r=[];for(const stmt of statements)r.push(await stmt.run());sqlite.exec('COMMIT');return r;}catch(e){sqlite.exec('ROLLBACK');throw e;}}};
  return{db,sqlite};
 }
@@ -116,18 +118,23 @@ test('Historical usage arriving after initialization is reconciled without grant
  assert.equal((await dailyModelBudget(db,now)).used,12);sqlite.close();
 });
 
-test('Coarse screening rejects clear non-target roles and required senior experience without an AI call',async t=>{
+test('Coarse screening rejects clear non-target roles without an AI call; required experience is left to the AI',async t=>{
  const {db,sqlite}=database();await saveAiSettings(db,{dailyLimit:0});let calls=0;
  t.mock.method(globalThis,'fetch',async()=>{calls++;throw new Error('Coarse-screened jobs must not call AI');});
  const classifier=createJobClassifier(db,config);
  for(const item of [
-  {...job,title:'AI Marketing Intern'},
-  {...job,title:'Brand Marketing Intern'},
+  {...job,title:'AI Marketing Intern',canonicalUrl:'https://example.invalid/m1'},
+  {...job,title:'Brand Marketing Intern',canonicalUrl:'https://example.invalid/m2'},
   {...job,title:'Account Executive Intern'},
+ ]){const value=await classifier.evaluate(item);assert.equal(value.accepted,false);}
+ // Experience is a label now: these reach the model (paused here, so they wait) instead of being rejected.
+ for(const item of [
   {...job,title:'Backend Engineer Intern',description:'Requirements:\nAt least 3 years of professional experience with backend services and Python.'},
   {...job,title:'后端开发工程师',description:'岗位要求：至少三年以上相关工作经验，熟练使用 Python。'},
- ]){const value=await classifier.evaluate(item);assert.equal(value.accepted,false);}
- assert.equal(calls,0);assert.equal(classifier.metrics.ruleRejected,5);assert.equal(classifier.metrics.requests,0);assert.equal((await dailyModelBudget(db)).used,0);sqlite.close();
+ ])await assert.rejects(classifier.evaluate(item),DailyModelLimit);
+ assert.equal(calls,0);assert.equal(classifier.metrics.ruleRejected,3);assert.equal(classifier.metrics.requests,0);assert.equal((await dailyModelBudget(db)).used,0);
+ // Rule audit sampling keeps at most two of today's rejections per rule.
+ assert.deepEqual(sqlite.prepare('SELECT rule,COUNT(*) AS n FROM rule_audit_samples GROUP BY rule').all().map(r=>[r.rule,r.n]),[['non_technical',2]]);sqlite.close();
 });
 
 test('Coarse screening preserves internships, mixed full stack roles, low minimums and merely preferred experience',()=>{
@@ -141,7 +148,12 @@ test('Coarse screening preserves internships, mixed full stack roles, low minimu
  ])assert.equal(localShortlist(item).reason,null,item.description);
 });
 test('Local shortlist avoids generic/sales/seniority-unknown roles and preserves early-career engineering signals',()=>{
- for(const item of [{...job,title:'Account Executive Intern'},{...job,title:'Software Engineer',description:'Build APIs. Mentor junior engineers. Five years experience required.'},{...job,title:'后端开发工程师',description:'工作经验：12年，开发分布式系统'},{...job,title:'后端工程师',description:'12年相关经验'}])assert(localShortlist(item).reason);
+ assert(localShortlist({...job,title:'Account Executive Intern'}).reason);
+ // Required experience only rejects with the (now unused) experience switch; by default the AI labels it.
+ const strict={...DEFAULT_COARSE_FILTER,maxRequiredYears:2,requireEarlyCareerSignals:true};
+ for(const item of [{...job,title:'Software Engineer',description:'Build APIs. Mentor junior engineers. Five years experience required.'},{...job,title:'后端开发工程师',description:'工作经验：12年，开发分布式系统'},{...job,title:'后端工程师',description:'12年相关经验'}]){
+  assert(localShortlist(item,strict).reason,item.description);assert.equal(localShortlist(item).reason,null,item.description);
+ }
  for(const item of [job,{...job,title:'Backend Engineer',description:'Build backend services. 2 years of experience with Python.'},{...job,title:'Full Stack Engineer New Grad'}])assert.equal(localShortlist(item).reason,null);
 });
 test('Cache-only intake queues a candidate without making any model request',async t=>{

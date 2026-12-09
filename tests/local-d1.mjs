@@ -8,6 +8,8 @@ export function localD1(t) {
   for (const name of readdirSync('db/migrations').filter(name => name.endsWith('.sql')).sort()) {
     sqlite.exec(readFileSync('db/migrations/'+ name, 'utf8'));
   }
+  // Off-peak review off in tests: results must not depend on the time of day (peak logic is tested with fixed times).
+  sqlite.exec('UPDATE ai_settings SET off_peak_only=0');
   const db = {
     prepare(sql) {
       let params = [];

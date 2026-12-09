@@ -3,7 +3,7 @@ import { runSync } from "@/modules/sync";
 import { jobStats } from "@/modules/jobs";
 
 const tools = [
-  { name: "sync_jobs", description: "抓取全部已启用职位来源、去重入库，并删除超过保留期（求职偏好中设置，默认 7 天）的职位。", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
+  { name: "sync_jobs", description: "抓取全部已启用职位来源、去重入库，并删除超过保留期（抓取设置中设置，默认 7 天）的职位。", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
   { name: "get_job_stats", description: "读取求职雷达当前职位、公司、来源数量及最近一次同步状态。", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
 ];
 

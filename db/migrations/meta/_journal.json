@@ -148,6 +148,13 @@
       "when": 1796720486616,
       "tag": "0020_application_stage_detail",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796789799511,
+      "tag": "0021_tag_first_screening",
+      "breakpoints": true
     }
   ]
 }

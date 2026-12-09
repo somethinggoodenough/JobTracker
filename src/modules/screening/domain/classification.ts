@@ -1,8 +1,14 @@
 import { assessUsSponsorship, type UsSponsorship, type VisaSponsorship } from "./sponsorship";
+// Stored jobs keep this policy: their labels stay valid under tagging-only screening, so they
+// are not re-reviewed. (Older approvals simply lack minYears / workAuthorization.)
 export const AI_POLICY = "early-career-cn-us-v1";
-// Broader role relevance is a superset of the existing acceptance policy.
-// Keep approved jobs visible; invalidate old rejection caches independently.
-export const CLASSIFIER_VERSION = "broad-tech-roles-v2";
+// Tagging-only screening: every level and both countries, scope filtered on the homepage.
+// New cache keys; earlier rejections (by level or scope) must not be reused.
+export const CLASSIFIER_VERSION = "tag-all-levels-v3";
+/** Work authorization labels (see prompt.ts); null = no such requirement stated. */
+export const WORK_AUTHORIZATION = ["citizen", "clearance", "permanent"] as const;
+export type WorkAuthorization = typeof WORK_AUTHORIZATION[number];
+export const workAuthorizationLabels: Record<WorkAuthorization, string> = { citizen: "要求公民身份", clearance: "要求安全许可", permanent: "要求绿卡或公民" };
 export const DEFAULT_DEEPSEEK_MODEL = "deepseek-flash";
 export const jobCategories = {
   backend_distributed: "Backend / Distributed", full_stack: "Full Stack", ai_engineer: "AI Engineer",
@@ -20,6 +26,9 @@ export type JobAnalysis = {
   accepted: true; categories: JobCategory[]; careerLevel: CareerLevel; countries: ("CN" | "US")[];
   techStack: { name: string; evidence: string }[];
   roleEvidence: string; levelEvidence: string; locationEvidence: string; reason: string;
+  /** Required minimum years of experience stated in the JD; null = none stated; undefined = labelled before this field existed. */
+  minYears?: number | null; yearsEvidence?: string | null;
+  workAuthorization?: WorkAuthorization | null; authEvidence?: string | null;
   usSponsorship?: UsSponsorship;
   visaSponsorship?: VisaSponsorship;
 };

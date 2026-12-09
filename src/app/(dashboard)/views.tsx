@@ -3,6 +3,7 @@
 // Connect module pages to the dashboard shell's shared state.
 import { JobsPage } from "@/modules/jobs/ui/jobs-page";
 import type { JobFilters } from "@/modules/jobs/ui/filters";
+import type { JobView } from "@/modules/jobs/domain/view";
 import { ApplicationTracker } from "@/modules/applications/ui/application-tracker";
 import AiFilterPanel from "@/modules/screening/ui/ai-filter-panel";
 import SearchProfileSettings from "@/modules/screening/ui/search-profile-settings";
@@ -10,9 +11,9 @@ import { SourcesPage } from "@/modules/sources/ui/sources-page";
 import { HistoryPanel } from "@/modules/sync/ui/history-panel";
 import { useDashboard } from "./dashboard-context";
 
-export function JobsView({ initialFilters, initialJobId }: { initialFilters: JobFilters; initialJobId: number | null }) {
+export function JobsView({ initialFilters, defaultView, initialJobId }: { initialFilters: JobFilters; defaultView: JobView; initialJobId: number | null }) {
   const d = useDashboard();
-  return <JobsPage initialFilters={initialFilters} initialJobId={initialJobId} sourceCount={d.sources.length} dataVersion={d.dataVersion}
+  return <JobsPage initialFilters={initialFilters} defaultView={defaultView} initialJobId={initialJobId} sourceCount={d.sources.length} dataVersion={d.dataVersion}
     onSync={() => d.startSync(false)} onAddSource={d.openSourceManager}
     notify={d.notify} openApplication={d.openApplication} onApplicationAdded={d.bumpApplicationRefresh} />;
 }
@@ -29,7 +30,7 @@ export function SourcesView() {
 
 export function ScreeningView() {
   const d = useDashboard();
-  return <AiFilterPanel active={d.isSyncing} onReview={() => d.startSync(true)} />;
+  return <AiFilterPanel active={d.isSyncing} onReview={allowPeak => d.startSync(true, allowPeak)} />;
 }
 
 export function RunsView() {
