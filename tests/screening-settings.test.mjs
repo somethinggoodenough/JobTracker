@@ -13,7 +13,6 @@ import { bossCampus } from '../src/modules/crawling/adapters/company/boss-campus
 import { DEFAULT_CRAWL_FILTERS, currentCrawlFilters } from '../src/modules/crawling/engine/filters.ts';
 
 const fresh=()=>structuredClone(DEFAULT_SCREENING);
-const input=()=>({...fresh(),version:1});
 const job={externalId:'1',company:'Fixture',title:'Backend Engineer New Grad',location:'United States',canonicalUrl:'https://employer.test/1',description:'New Grad role. Build backend systems with Python. Requirements: 0-2 years experience.'};
 const decision={accepted:true,categories:['backend_distributed'],careerLevel:'new_grad',countries:['US'],techStack:[{name:'Python',evidence:'with Python'}],roleEvidence:'Backend Engineer',levelEvidence:'New Grad',locationEvidence:'United States',reason:'相关应届岗位'};
 function database(){
@@ -27,17 +26,20 @@ test('Screening settings persist independently of budget, preserve jobs, and rej
  const {db,sqlite}=database();try{
   const before=await screeningSettings(db);assert.deepEqual(before.coarse,DEFAULT_SCREENING.coarse);assert.equal(before.aiPrompt,DEFAULT_SCREENING.aiPrompt);
   const budget=sqlite.prepare('SELECT * FROM ai_settings').all();
-  const custom={...before,aiPrompt:'Prefer backend and quantitative engineering roles.',coarse:{...before.coarse,requiredKeywords:['C++',' C++ '],maxRequiredYears:null}};
-  delete custom.updatedAt;
+  const custom={aiPrompt:'Prefer backend and quantitative engineering roles.',profile:{...before.profile,requiredKeywords:['C++',' C++ '],maxRequiredYears:null},version:before.version};
   const saved=await saveScreeningSettings(db,custom);assert.equal(saved.version,2);assert.deepEqual(saved.coarse.requiredKeywords,['C++']);assert.equal(saved.coarse.maxRequiredYears,null);
+  assert.deepEqual(JSON.parse(sqlite.prepare('SELECT coarse_json FROM screening_settings').get().coarse_json),saved.coarse,'coarse_json mirrors the derived first round');
   assert.equal((await screeningSettings(db)).aiPrompt,custom.aiPrompt);assert.deepEqual(sqlite.prepare('SELECT * FROM ai_settings').all(),budget);
   await assert.rejects(()=>saveScreeningSettings(db,custom),ScreeningConflictError);assert.equal((await screeningSettings(db)).version,2);
  }finally{sqlite.close();}
 });
 
-test('Prompt and coarse settings validate types and bounded literal keywords',()=>{
- for(const patch of [{aiPrompt:''},{aiPrompt:'x'.repeat(16001)},{version:0},{version:'1'},{coarse:{...fresh().coarse,rejectSeniorTitles:'false'}},{coarse:{...fresh().coarse,maxRequiredYears:2.5}},{coarse:{...fresh().coarse,maxRequiredYears:-1}},{coarse:{...fresh().coarse,requiredKeywords:['x'.repeat(81)]}},{coarse:{...fresh().coarse,extra:true}}])assert.throws(()=>parseScreeningInput({...input(),...patch}));
- assert.deepEqual(parseScreeningInput({...input(),coarse:{...fresh().coarse,requiredKeywords:['C++','[Python]']}}).coarse.requiredKeywords,['C++','[Python]']);
+test('Prompt and profile keyword settings validate types and bounded literal keywords',()=>{
+ const input=()=>({aiPrompt:DEFAULT_SCREENING.aiPrompt,profile:structuredClone(DEFAULT_SCREENING.profile),version:1});
+ const withProfile=changes=>({...input(),profile:{...input().profile,...changes}});
+ for(const patch of [{aiPrompt:''},{aiPrompt:'x'.repeat(16001)},{version:0},{version:'1'},{coarse:fresh().coarse}])assert.throws(()=>parseScreeningInput({...input(),...patch}),JSON.stringify(patch).slice(0,40));
+ for(const changes of [{technicalOnly:'false'},{maxRequiredYears:2.5},{maxRequiredYears:-1},{requiredKeywords:['x'.repeat(81)]},{extra:true}])assert.throws(()=>parseScreeningInput(withProfile(changes)),JSON.stringify(changes).slice(0,40));
+ assert.deepEqual(parseScreeningInput(withProfile({requiredKeywords:['C++','[Python]']})).profile.requiredKeywords,['C++','[Python]']);
 });
 
 test('Each coarse condition changes actual eligibility and keyword matching stays literal',()=>{

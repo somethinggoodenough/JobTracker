@@ -1,16 +1,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { DEFAULT_SCREENING, type ScreeningRules } from "../domain/defaults";
-import { DEFAULT_PROFILE, effectiveCoarse, profileScope } from "../domain/profile";
+import { coarseFor, DEFAULT_PROFILE, profileScope } from "../domain/profile";
 import { renderPrompt } from "../domain/prompt";
 import { DEFAULT_CRAWL_FILTERS, withCrawlFilters } from "@/modules/crawling";
 const settings = new AsyncLocalStorage<ScreeningRules>();
 export const currentScreeningRules = () => settings.getStore() ?? DEFAULT_SCREENING;
 export const currentProfile = () => currentScreeningRules().profile ?? DEFAULT_PROFILE;
 
-/** Stored settings as a sync applies them: coarse rules adjusted for the profile's levels. */
+/** Stored settings as a sync applies them: the local first round derived from the profile. */
 export function effectiveRules(rules: ScreeningRules): ScreeningRules {
   const profile = rules.profile ?? DEFAULT_PROFILE;
-  return { coarse: effectiveCoarse(rules.coarse, profile), aiPrompt: rules.aiPrompt, profile };
+  return { coarse: coarseFor(profile), aiPrompt: rules.aiPrompt, profile };
 }
 
 // Screening rules also configure crawl-time filters (crawling never reads screening settings).
