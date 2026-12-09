@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { localD1 } from './local-d1.mjs';
 import { DEFAULT_SCREENING } from '../src/modules/screening/domain/defaults.ts';
-import { DEFAULT_PROFILE, parseProfile, readProfile, effectiveCoarse, coarseOverrides, retentionCutoff, profileScope, ProfileInputError } from '../src/modules/screening/domain/profile.ts';
+import { DEFAULT_PROFILE, parseProfile, readProfile, coarseFor, loosensLevelRules, retentionCutoff, profileScope, ProfileInputError } from '../src/modules/screening/domain/profile.ts';
 import { buildResponseContract, renderPrompt, usesPlaceholders } from '../src/modules/screening/domain/prompt.ts';
 import { screeningIdentity, withScreeningRules, effectiveRules } from '../src/modules/screening/rules/context.ts';
 import { parseDecision, ruleRejection, rejectionBucket } from '../src/modules/screening/server/classifier.ts';
@@ -45,26 +45,34 @@ test('Profiles validate countries (CN/US only), levels, categories and ranges', 
   assert.deepEqual(parseProfile({ ...DEFAULT_PROFILE, countries: ['US', 'CN', 'US'] }).countries, ['CN', 'US'], 'ordered and deduplicated');
   assert.deepEqual(parseProfile({ ...DEFAULT_PROFILE, careerLevels: [] }).careerLevels, [], 'empty = any level');
   for (const bad of [{ countries: [] }, { countries: ['CA'] }, { careerLevels: ['staff'] }, { categories: [] }, { categories: ['marketing'] },
-    { retentionDays: 0 }, { retentionDays: 31 }, { retentionDays: 2.5 }, { undatedLimit: -1 }, { undatedLimit: 201 }, { extra: true }]) {
+    { retentionDays: 0 }, { retentionDays: 31 }, { retentionDays: 2.5 }, { undatedLimit: -1 }, { undatedLimit: 201 }, { extra: true },
+    { maxRequiredYears: -1 }, { maxRequiredYears: 2.5 }, { maxRequiredYears: 31 }, { technicalOnly: 'yes' }, { requiredKeywords: ['x'.repeat(81)] },
+    { excludedKeywords: [''] }, { extraTechnicalKeywords: Array(51).fill('a') }, { requiredKeywords: 'C++' }]) {
     assert.throws(() => parseProfile({ ...DEFAULT_PROFILE, ...bad }), ProfileInputError, JSON.stringify(bad));
   }
   assert.deepEqual(readProfile(null), DEFAULT_PROFILE);
   assert.deepEqual(readProfile('{"retentionDays":10}'), profile({ retentionDays: 10 }), 'missing fields come from the defaults');
   assert.deepEqual(readProfile('{"countries":["CA"]}'), DEFAULT_PROFILE, 'invalid stored JSON falls back');
+  assert.deepEqual(parseProfile({ ...DEFAULT_PROFILE, requiredKeywords: [' C++ ', 'C++'], maxRequiredYears: null }).requiredKeywords, ['C++'], 'keywords trimmed and deduplicated');
 });
 
-test('Levels decide which coarse rules apply', () => {
+test('The profile is the first round: local rules are derived from it', () => {
   const coarse = DEFAULT_SCREENING.coarse;
-  assert.equal(effectiveCoarse(coarse, DEFAULT_PROFILE), coarse);
-  const any = effectiveCoarse(coarse, profile({ careerLevels: [] }));
+  assert.deepEqual(coarseFor(DEFAULT_PROFILE), coarse, 'the default profile gives exactly the old default rules (caches stay valid)');
+  const any = coarseFor(profile({ careerLevels: [] }));
   assert.deepEqual([any.rejectSeniorTitles, any.requireEarlyCareerSignals, any.maxRequiredYears], [false, false, null]);
-  assert.deepEqual(effectiveCoarse(coarse, profile({ careerLevels: ['junior', 'senior'] })), any);
-  const mid = effectiveCoarse(coarse, profile({ careerLevels: ['junior', 'mid'] }));
+  assert.deepEqual(coarseFor(profile({ careerLevels: ['junior', 'senior'] })), any);
+  const mid = coarseFor(profile({ careerLevels: ['junior', 'mid'], maxRequiredYears: 5 }));
   assert.deepEqual([mid.rejectSeniorTitles, mid.requireEarlyCareerSignals, mid.maxRequiredYears], [true, false, 5]);
-  assert.deepEqual(coarseOverrides(coarse, profile({ careerLevels: [] })), ['rejectSeniorTitles', 'requireEarlyCareerSignals', 'maxRequiredYears']);
+  const loose = coarseFor(profile({ technicalOnly: false, excludedKeywords: ['unpaid'] }));
+  assert.deepEqual([loose.rejectNonTechnical, loose.requireTechnicalSignals, loose.excludedKeywords, loose.rejectForeignLocations], [false, false, ['unpaid'], true]);
+  assert.equal(loosensLevelRules(DEFAULT_PROFILE, profile({ careerLevels: [] })), true);
+  assert.equal(loosensLevelRules(DEFAULT_PROFILE, profile({ maxRequiredYears: 3 })), true);
+  assert.equal(loosensLevelRules(profile({ careerLevels: [] }), DEFAULT_PROFILE), false);
+  assert.equal(loosensLevelRules(DEFAULT_PROFILE, profile({ excludedKeywords: ['x'] })), false);
   // The rules really change: a senior posting reaches the AI when any level is allowed.
   const senior = { ...job, title: 'Senior Backend Engineer', description: 'Requirements: minimum 6 years of professional experience. Python services.' };
-  assert.ok(ruleRejection(senior, coarse)); assert.ok(localShortlist(senior, effectiveCoarse(coarse, { ...DEFAULT_PROFILE, careerLevels: ['mid'] })).reason);
+  assert.ok(ruleRejection(senior, coarse)); assert.ok(localShortlist(senior, coarseFor(profile({ careerLevels: ['mid'], maxRequiredYears: 5 }))).reason);
   const relaxed = effectiveRules({ ...DEFAULT_SCREENING, profile: profile({ careerLevels: [] }) });
   assert.equal(ruleRejection(senior, relaxed.coarse, relaxed.profile), null); assert.equal(localShortlist(senior, relaxed.coarse).reason, null);
 });
@@ -77,7 +85,7 @@ test('AI decisions are checked against the profile', () => {
   const senior = { ...decision, careerLevel: 'senior' };
   assert.equal(parseDecision(senior, job).accepted, false);
   const any = profile({ careerLevels: [] });
-  assert.equal(parseDecision(senior, job, effectiveCoarse(DEFAULT_SCREENING.coarse, any), any).careerLevel, 'senior', 'any level keeps the AI label');
+  assert.equal(parseDecision(senior, job, coarseFor(any), any).careerLevel, 'senior', 'any level keeps the AI label');
   assert.equal(parseDecision(decision, job, DEFAULT_SCREENING.coarse, profile({ careerLevels: ['internship'] })).accepted, false);
   assert.equal(parseDecision(decision, job, DEFAULT_SCREENING.coarse, profile({ categories: ['data_science'] })).accepted, false);
   assert.equal(parseDecision(decision, job, DEFAULT_SCREENING.coarse, profile({ categories: ['data_science', 'backend_distributed'] })).accepted, true);
@@ -104,12 +112,31 @@ test('Settings store the profile with the shared version; omitting it keeps the 
   const before = await screeningSettings(db);
   assert.deepEqual(before.profile, DEFAULT_PROFILE);
   const usOnly = profile({ countries: ['US'], retentionDays: 10 });
-  const saved = await saveScreeningSettings(db, { coarse: before.coarse, aiPrompt: before.aiPrompt, profile: usOnly, version: before.version });
-  assert.deepEqual(saved.profile, usOnly); assert.equal(saved.version, before.version + 1);
-  const kept = await saveScreeningSettings(db, { coarse: before.coarse, aiPrompt: before.aiPrompt, version: saved.version });
-  assert.deepEqual(kept.profile, usOnly, 'saving the screening page leaves the profile alone');
+  const saved = await saveScreeningSettings(db, { profile: usOnly, version: before.version });
+  assert.deepEqual(saved.profile, usOnly); assert.equal(saved.version, before.version + 1); assert.equal(saved.aiPrompt, before.aiPrompt, 'saving the profile keeps the prompt');
+  const kept = await saveScreeningSettings(db, { aiPrompt: 'My prompt', version: saved.version });
+  assert.deepEqual(kept.profile, usOnly, 'saving the prompt leaves the profile alone');
   assert.deepEqual(await searchProfile(db), usOnly);
-  assert.throws(() => parseScreeningInput({ coarse: before.coarse, aiPrompt: 'x', profile: { ...usOnly, countries: [] }, version: 1 }), ScreeningInputError);
+  const strict = await saveScreeningSettings(db, { profile: profile({ excludedKeywords: ['unpaid'], technicalOnly: false }), version: kept.version });
+  assert.deepEqual([strict.coarse.excludedKeywords, strict.coarse.requireTechnicalSignals], [['unpaid'], false], 'the returned first round follows the profile');
+  for (const bad of [{ profile: { ...usOnly, countries: [] }, version: 1 }, { version: 1 }, { coarse: before.coarse, aiPrompt: 'x', version: 1 }, { aiPrompt: '', version: 1 }])
+    assert.throws(() => parseScreeningInput(bad), ScreeningInputError, JSON.stringify(bad).slice(0, 60));
+});
+
+test('Settings saved before the merge carry their coarse keywords, years and switches into the profile', async t => {
+  const { db } = localD1(t);
+  const legacy = { ...DEFAULT_SCREENING.coarse, requiredKeywords: ['Rust'], excludedKeywords: ['unpaid'], extraTechnicalKeywords: ['GIS'], maxRequiredYears: 3, rejectNonTechnical: false, requireTechnicalSignals: false };
+  await db.prepare('UPDATE screening_settings SET coarse_json=?1,profile_json=NULL WHERE id=1').bind(JSON.stringify(legacy)).run();
+  const migrated = (await screeningSettings(db)).profile;
+  assert.deepEqual([migrated.requiredKeywords, migrated.excludedKeywords, migrated.extraTechnicalKeywords, migrated.maxRequiredYears, migrated.technicalOnly],
+    [['Rust'], ['unpaid'], ['GIS'], 3, false]);
+  // An older profile with mid-level used to widen the limit to 5 at sync time; that becomes the stored value.
+  await db.prepare('UPDATE screening_settings SET profile_json=?1 WHERE id=1').bind(JSON.stringify({ countries: ['US'], careerLevels: ['junior', 'mid'], categories: DEFAULT_PROFILE.categories, retentionDays: 7, undatedLimit: 50 })).run();
+  assert.equal((await searchProfile(db)).maxRequiredYears, 5);
+  assert.equal((await searchProfile(db)).requiredKeywords[0], 'Rust');
+  // Fields stored in the profile win over the legacy copy.
+  await db.prepare('UPDATE screening_settings SET profile_json=?1 WHERE id=1').bind(JSON.stringify({ ...DEFAULT_PROFILE, requiredKeywords: [] })).run();
+  assert.deepEqual((await searchProfile(db)).requiredKeywords, []);
 });
 
 test('A stored copy of the old default prompt is read back as the template', async t => {

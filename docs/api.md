@@ -13,7 +13,7 @@
 - `GET /api/resumes/tags`：简历库中全部技术栈及每个的简历数。
 - `GET /api/ai/status`：返回是否配置密钥（不返回密钥）、模型、候选队列数、纽约日期的每日额度/已用/剩余/重置时间、本月请求次数及 token 用量。
 - `GET/PATCH /api/ai/settings`：读取或修改每日 AI 额度。
-- `GET/PATCH /api/ai/screening`：读取或修改粗筛条件、AI 筛选提示词和求职偏好 `profile`（`countries` 为 CN/US 的非空子集；`careerLevels` 为 internship/new_grad/junior/mid/senior 的子集，空数组表示不限级别；`categories`；`retentionDays` 1–30；`undatedLimit` 0–200），共用一个 `version`，过期版本返回 409。PATCH 不带 `profile` 时保留原值。GET 另返回 `ruleRejections`：最近 7 次同步平均每次被本地粗筛排除的数量（按 level、location、role、keyword 等原因）。
+- `GET/PATCH /api/ai/screening`：读取或修改 AI 筛选提示词 `aiPrompt` 和求职偏好 `profile`（`countries` 为 CN/US 的非空子集；`careerLevels` 为 internship/new_grad/junior/mid/senior 的子集，空数组表示不限级别；`categories`；`maxRequiredYears` 0–30 或 null；`technicalOnly`；`requiredKeywords`/`excludedKeywords`/`extraTechnicalKeywords` 每组最多 50 个、每个最多 80 字符；`retentionDays` 1–30；`undatedLimit` 0–200），共用一个 `version`，过期版本返回 409。PATCH 体为 `{ aiPrompt?, profile?, version }`，至少带一项，省略的保留原值；不再接受 `coarse`。GET 返回的 `settings.coarse` 是由 profile 推导出的本地初筛规则（只读）。GET 另返回 `ruleRejections`：最近 7 次同步平均每次被本地粗筛排除的数量（按 level、location、role、keyword 等原因）。
 
 ## 申请记录
 

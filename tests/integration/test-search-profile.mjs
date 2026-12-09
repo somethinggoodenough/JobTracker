@@ -14,13 +14,13 @@ assert(!["running", "cancelling"].includes(progress.data.run?.status), "Run with
 const original = (await call("/api/ai/screening")).data.settings;
 assert(original?.profile, "GET /api/ai/screening returns the profile");
 const patch = (changes, version) => call("/api/ai/screening", { method: "PATCH",
-  body: JSON.stringify({ coarse: original.coarse, aiPrompt: original.aiPrompt, version, ...changes }) });
+  body: JSON.stringify({ version, ...changes }) });
 const current = async () => (await call("/api/ai/screening")).data.settings;
 
 let browser;
 try {
   // Validation and the shared version.
-  for (const profile of [{ ...original.profile, countries: [] }, { ...original.profile, countries: ["CA"] }, { ...original.profile, retentionDays: 0 }, { ...original.profile, careerLevels: ["staff"] }])
+  for (const profile of [{ ...original.profile, countries: [] }, { ...original.profile, countries: ["CA"] }, { ...original.profile, retentionDays: 0 }, { ...original.profile, careerLevels: ["staff"] }, { ...original.profile, maxRequiredYears: 40 }, { ...original.profile, excludedKeywords: [""] }])
     assert.equal((await patch({ profile }, original.version)).status, 400, JSON.stringify(profile));
   const usOnly = { ...original.profile, countries: ["US"], careerLevels: ["internship", "new_grad", "junior"] };
   const saved = await patch({ profile: usOnly }, original.version);
@@ -67,8 +67,30 @@ try {
   await until(`document.querySelector('form[aria-label="求职偏好设置"] [role=status]')?.textContent.includes('已保存')`, "saved notice");
   assert.equal((await current()).profile.retentionDays, target);
   assert.equal((await call("/api/health")).data.retentionDays, target, "health reports the profile retention");
+
+  // First-round rules live here: keywords and the experience limit save with the profile.
+  const form = `document.querySelector('form[aria-label="求职偏好设置"]')`;
+  await evaluate(`${form}.querySelector('details').open = true`);
+  await until(`(() => { const input = document.querySelector('#profile-excludedKeywords');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, 'unpaid\\ncontract');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const years = document.querySelector('#profile-max-years');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(years, '3');
+    years.dispatchEvent(new Event('input', { bubbles: true }));
+    return !!document.querySelector('section[aria-label="修改的影响"]'); })()`, "keyword and years edit");
+  assert(await evaluate(`document.querySelector('section[aria-label="修改的影响"]').textContent.includes('AI')`), "impact explains the first-round change");
+  await evaluate(`${form}.querySelector('button[type=submit]').click()`);
+  await until(`${form}.querySelector('[role=status]')?.textContent.includes('已保存')`, "saved keywords");
+  const withWords = await current();
+  assert.deepEqual(withWords.profile.excludedKeywords, ["unpaid", "contract"]);
+  assert.equal(withWords.profile.maxRequiredYears, 3);
+  assert.deepEqual([withWords.coarse.excludedKeywords, withWords.coarse.maxRequiredYears], [["unpaid", "contract"], 3], "the derived first round follows");
+  // Any level: the experience field disappears and the local level rules switch off.
+  await evaluate(`[...${form}.querySelectorAll('input[name="level-mode"]')][1].click()`);
+  await until(`!document.querySelector('#profile-max-years')`, "years field hidden for any level");
+  assert(await evaluate(`${form}.textContent.includes('不按级别排除')`), "level note explains no local level rule");
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ pass: true, validation: true, conflict: true, scope: { usOnly: listed.pagination.total, all: all.pagination.total }, browserSave: target }));
+  console.log(JSON.stringify({ pass: true, validation: true, conflict: true, scope: { usOnly: listed.pagination.total, all: all.pagination.total }, browserSave: target, firstRound: true }));
 } finally {
   await browser?.close();
   const latest = await current();
